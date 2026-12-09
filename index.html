@@ -222,10 +222,10 @@ h1,h2,h3{margin:0}
 <textarea id="ntText" maxlength="300" placeholder="쪽지 내용 (최대 300자)" aria-label="쪽지 내용" required></textarea>
 <input class="hp" id="ntHp" tabindex="-1" aria-hidden="true" autocomplete="off" placeholder="비워 두세요">
 <div class="nt-row"><span class="nt-note" id="ntCount">0 / 300</span><button class="nt-btn" id="ntSend" type="submit">쪽지 붙이기</button></div>
-<p class="nt-note" style="margin:0"><b style="color:#FFB594">로그인이 없어서, 쪽지를 쓴 이 브라우저에서만 수정·삭제할 수 있어요.</b> 브라우저 데이터를 지우거나 다른 기기에서는 고칠 수 없으니 붙이기 전에 한 번 더 확인해 주세요. 이메일·전화번호 같은 개인정보는 적지 마세요. 쪽지는 누구나 볼 수 있고, 부적절한 글은 삭제될 수 있어요. 개인적인 문의는 <a href="mailto:uxbiztech@gmail.com">uxbiztech@gmail.com</a>으로 보내 주세요.</p>
+<p class="nt-note" style="margin:0"><b style="color:#FFB594">로그인이 없어서, 쪽지를 쓴 이 브라우저에서만 수정·삭제할 수 있어요.</b> 브라우저 데이터를 지우거나 다른 기기에서는 고칠 수 없으니 붙이기 전에 한 번 더 확인해 주세요. 쪽지는 Google Firebase에 저장되고, 글쓴이 확인용 익명 번호가 이 브라우저에 남아요. 이메일·전화번호 같은 개인정보는 적지 마세요. 쪽지는 누구나 볼 수 있고, 부적절한 글은 삭제될 수 있어요. 개인적인 문의는 <a href="mailto:uxbiztech@gmail.com">uxbiztech@gmail.com</a>으로 보내 주세요.</p>
 </form>
 <p id="ntStatus" class="nt-note" style="margin:0;text-align:center" role="status"></p>
-<div id="ntGrid" class="nt-grid"></div>
+<div id="ntGrid" class="nt-grid" style="display:none"></div>
 <div style="text-align:center"><button id="ntMore" class="nt-btn" style="display:none;background:#2A2530;color:#F3EEEA">쪽지 더 보기</button></div>
 </section>
 
@@ -233,7 +233,7 @@ h1,h2,h3{margin:0}
 
 <footer class="wrap" style="padding-top:36px;padding-bottom:56px;border-top:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:14px">
 <div style="display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between"><span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px">AI Token Monitoring</span>
-<span style="font-size:14px;color:#CFC8D2;display:flex;flex-wrap:wrap;gap:18px"><a href="https://uxbiztech.com" style="text-decoration:none">uxbiztech.com</a><a href="mailto:uxbiztech@gmail.com" style="text-decoration:none">uxbiztech@gmail.com</a><a href="#" id="ckOpen" style="text-decoration:none">쿠키 설정</a></span></div>
+<span style="font-size:14px;color:#CFC8D2;display:flex;flex-wrap:wrap;gap:18px"><a href="https://uxbiztech.com" style="text-decoration:none">uxbiztech.com</a><a href="mailto:uxbiztech@gmail.com" style="text-decoration:none">uxbiztech@gmail.com</a><a href="#" id="ckOpen" style="text-decoration:none">쿠키 설정</a><a href="#" id="admLink" style="text-decoration:none;color:#A9A1AD">운영자</a></span></div>
 <p style="margin:0;font-size:13px;line-height:1.7;color:#A9A1AD">본 앱은 Anthropic과 관련 없는 비공식 서드파티 도구입니다. Claude 및 Claude Code는 Anthropic, PBC의 상표입니다. 한도(%) 표시는 Claude Code가 제공하는 정보에 의존하므로 제공 방식이 바뀌면 일부 기능이 일시적으로 동작하지 않을 수 있습니다.</p>
 <p style="margin:0;font-size:13px;line-height:1.7;color:#A9A1AD">이 웹페이지는 방문 통계(Google Analytics)를 위해 쿠키를 사용할 수 있으며, 동의하신 경우에만 사용해요. 앱 자체에는 Google Analytics가 들어 있지 않습니다.</p></footer>
 
@@ -353,21 +353,21 @@ setInterval(function(){if(Date.now()>pauseUntil)advance()},3200);
 layout();
 
 
-/* ── 쪽지 (소통) ── */
-var NOTES_API="";   /* 쪽지 서버(Cloudflare Worker) 주소. 예: "https://notes.uxbiztech.workers.dev" — 비어 있으면 미리보기 모드 */
+/* ── 쪽지 (소통) — Firebase(Firestore + 익명 로그인) ── */
+var FB={apiKey:"AIzaSyApSgCeOx_1GcjTDwWyyNKYOA5SQoY8Ee8",authDomain:"ai-token-monitoring.firebaseapp.com",projectId:"ai-token-monitoring",storageBucket:"ai-token-monitoring.firebasestorage.app",messagingSenderId:"301726615249",appId:"1:301726615249:web:87495c4d24ab508bc0a7f0"};
+var ADMIN_EMAIL="uxbiztech@gmail.com";   /* 실제 권한은 서버 규칙(firestore.rules)이 판단해요 */
 var PAL=["#FFE7A8","#FFD0C0","#CFF5E4","#DAD6FF","#FFD9EC","#D4EBFF"];
-var notes=[],shown=6,local=false;
-var TK={};try{TK=JSON.parse(localStorage.getItem("aitm_notes")||"{}")}catch(e){TK={}}
-function saveTK(){try{localStorage.setItem("aitm_notes",JSON.stringify(TK))}catch(e){}}
-var ADM="";try{ADM=localStorage.getItem("aitm_admin")||""}catch(e){}
-if(location.hash==="#admin"){
-  var k=prompt("운영자 키를 입력하세요. (취소하면 운영자 모드가 꺼져요)");
-  try{if(k){localStorage.setItem("aitm_admin",k);ADM=k}else{localStorage.removeItem("aitm_admin");ADM=""}}catch(e){}
-  history.replaceState(null,"",location.pathname+location.search);
-}
-function hdr(id){var h={"Content-Type":"application/json","X-Edit-Token":TK[id]||""};if(ADM)h["X-Admin-Key"]=ADM;return h}
-function mineActions(n,box,txEl){
-  if(!TK[n.id]&&!ADM)return;
+var notes=[],shown=6,M=null,user=null,ready=false;
+function hsh(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return Math.abs(h)}
+function isAdmin(){return !!(user&&user.email===ADMIN_EMAIL&&user.emailVerified)}
+function mine(n){return !!(user&&n.owner===user.uid)}
+function ago(ts){var d=(Date.now()-ts)/1000;if(d<60)return"방금 전";if(d<3600)return Math.floor(d/60)+"분 전";if(d<86400)return Math.floor(d/3600)+"시간 전";if(d<86400*30)return Math.floor(d/86400)+"일 전";var x=new Date(ts);return x.getFullYear()+"."+(x.getMonth()+1)+"."+x.getDate()}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
+function head(n){var h=el("div","nm");h.appendChild(el("span","",n.name));if(n.admin)h.appendChild(el("span","badge","운영자"));h.appendChild(el("span","tm",ago(n.ts)+(n.edited?" · 수정됨":"")));return h}
+function status(t){$("ntStatus").textContent=t||""}
+function errMsg(e){var c=e&&e.code||"";if(c.indexOf("permission-denied")>=0)return"등록하지 못했어요. 15초 간격으로만 쓸 수 있고, 링크는 한 개까지만 넣을 수 있어요.";if(c.indexOf("unavailable")>=0||c.indexOf("network")>=0)return"네트워크 문제로 처리하지 못했어요. 잠시 뒤에 다시 시도해 주세요.";return"처리하지 못했어요. 잠시 뒤에 다시 시도해 주세요."}
+function actions(n,box,txEl){
+  if(!mine(n)&&!isAdmin())return;
   var row=el("div","");row.style.cssText="display:flex;gap:12px";
   var eb=el("button","nt-link","수정");eb.type="button";var db=el("button","nt-link","삭제");db.type="button";
   eb.addEventListener("click",function(){
@@ -379,73 +379,73 @@ function mineActions(n,box,txEl){
     cn.addEventListener("click",function(){wrap.remove();txEl.style.display="";row.style.display="flex"});
     sv.addEventListener("click",function(){
       var t=ta.value.trim();if(!t)return;sv.disabled=true;
-      mutate("PUT",n.id,{text:t},function(ok){sv.disabled=false;if(ok){n.text=t;n.edited=1;render()}})});
+      M.updateDoc(M.doc(M.db,"notes",n.id),{text:t,edited:true}).then(function(){status("수정했어요.")}).catch(function(e){status(errMsg(e));sv.disabled=false})});
   });
   db.addEventListener("click",function(){
     if(!confirm("이 쪽지를 삭제할까요? 되돌릴 수 없어요."))return;
-    mutate("DELETE",n.id,null,function(ok){if(ok){notes=notes.filter(function(x){return x.id!==n.id&&x.parent!==n.id});delete TK[n.id];saveTK();render()}})});
+    M.deleteDoc(M.doc(M.db,"notes",n.id)).then(function(){status("삭제했어요.")}).catch(function(e){status(errMsg(e))})});
   row.appendChild(eb);row.appendChild(db);box.appendChild(row);
 }
-function mutate(method,id,body,done){
-  if(local){status("미리보기 모드: 저장되지 않는 화면이에요.");done(true);return}
-  fetch(NOTES_API+"/api/notes/"+id,{method:method,headers:hdr(id),body:body?JSON.stringify(body):undefined})
-    .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})
-    .then(function(x){if(!x.ok){status(x.j&&x.j.error||"처리하지 못했어요.");done(false);return}status(method==="PUT"?"수정했어요.":"삭제했어요.");done(true)})
-    .catch(function(){status("처리하지 못했어요. 잠시 뒤에 다시 시도해 주세요.");done(false)});
-}
-function ago(ts){var d=(Date.now()-ts)/1000;if(d<60)return"방금 전";if(d<3600)return Math.floor(d/60)+"분 전";if(d<86400)return Math.floor(d/3600)+"시간 전";if(d<86400*30)return Math.floor(d/86400)+"일 전";var x=new Date(ts);return x.getFullYear()+"."+(x.getMonth()+1)+"."+x.getDate()}
-function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
-function head(n){var h=el("div","nm");h.appendChild(el("span","",n.name));if(n.admin)h.appendChild(el("span","badge","운영자"));h.appendChild(el("span","tm",ago(n.ts)+(n.edited?" · 수정됨":"")));return h}
 function render(){
   var g=$("ntGrid");g.innerHTML="";
-  var tops=notes.filter(function(n){return!n.parent}).sort(function(a,b){return b.ts-a.ts});
+  if(!ready)return;
+  var byId={};notes.forEach(function(n){byId[n.id]=1});
+  var tops=notes.filter(function(n){return!n.parent});          /* 이미 최신순 */
   if(!tops.length){g.appendChild(el("p","nt-note","아직 쪽지가 없어요. 첫 쪽지를 붙여 보세요!"));$("ntMore").style.display="none";return}
   tops.slice(0,shown).forEach(function(n){
-    var c=el("div","nt");c.style.background=PAL[n.id%PAL.length];c.style.transform="rotate("+(((n.id*7)%5)-2)*.45+"deg)";
-    c.appendChild(head(n));var tx=el("p","tx",n.text);c.appendChild(tx);mineActions(n,c,tx);
+    var c=el("div","nt");c.style.background=PAL[hsh(n.id)%PAL.length];c.style.transform="rotate("+(((hsh(n.id)%5)-2)*.45)+"deg)";
+    c.appendChild(head(n));var tx=el("p","tx",n.text);c.appendChild(tx);actions(n,c,tx);
     notes.filter(function(r){return r.parent===n.id}).sort(function(a,b){return a.ts-b.ts}).forEach(function(r){
-      var rr=el("div","nt-rep");rr.appendChild(head(r));var rt=el("p","tx",r.text);rr.appendChild(rt);mineActions(r,rr,rt);c.appendChild(rr)});
+      var rr=el("div","nt-rep");rr.appendChild(head(r));var rt=el("p","tx",r.text);rr.appendChild(rt);actions(r,rr,rt);c.appendChild(rr)});
     var b=el("button","nt-link","↳ 답글 달기");b.type="button";
     var f=el("form","nt-rform");
-    var ni=el("input");ni.maxLength=20;ni.placeholder="닉네임";ni.required=true;if(ADM)ni.value="UBT";
+    var ni=el("input");ni.maxLength=20;ni.placeholder="닉네임";ni.required=true;if(isAdmin())ni.value="UBT";
     var ti=el("textarea");ti.maxLength=300;ti.placeholder="답글 (최대 300자)";ti.required=true;
     var hp=el("input","hp");hp.tabIndex=-1;
     var sb=el("button","nt-btn","답글 붙이기");sb.type="submit";sb.style.fontSize="14px";sb.style.padding="8px 16px";
     f.appendChild(ni);f.appendChild(ti);f.appendChild(hp);f.appendChild(sb);
     b.addEventListener("click",function(){f.classList.toggle("open");if(f.classList.contains("open"))ni.focus()});
-    f.addEventListener("submit",function(e){e.preventDefault();sb.disabled=true;send({name:ni.value,text:ti.value,parent:n.id,hp:hp.value},function(ok){sb.disabled=false;if(ok){f.classList.remove("open")}})});
+    f.addEventListener("submit",function(e){e.preventDefault();sb.disabled=true;send({name:ni.value,text:ti.value,parent:n.id,hp:hp.value},function(ok){sb.disabled=false;if(ok)f.classList.remove("open")})});
     c.appendChild(b);c.appendChild(f);g.appendChild(c)});
   $("ntMore").style.display=tops.length>shown?"inline-block":"none";
 }
-function status(t){$("ntStatus").textContent=t||""}
-function load(){
-  var dev=/^(localhost|127\.0\.0\.1|)$/.test(location.hostname)||location.protocol==="file:";
-  if(!NOTES_API&&!dev){   /* 실제 공개 주소에서 서버 연결 전이면 가짜 예시를 보여주지 않고 준비 중 안내만 */
-    $("ntForm").style.display="none";$("ntMore").style.display="none";
-    $("ntGrid").appendChild(el("p","nt-note","쪽지 게시판은 곧 열려요. 그동안 의견은 uxbiztech@gmail.com으로 보내 주세요."));return}
-  if(!NOTES_API){local=true;var now=Date.now();
-    notes=[{id:1,parent:0,name:"토큰러",text:"5시간 한도가 언제 찰지 예측해 주는 게 제일 좋아요. 로봇도 귀엽고요!",ts:now-3*3600e3},
-           {id:2,parent:1,name:"UBT",text:"써 주셔서 감사해요! 앞으로도 좋은 기능 넣을게요.",ts:now-2*3600e3,admin:1},
-           {id:3,parent:0,name:"코딩하는곰",text:"프로젝트별 토큰 보는 카드가 유용해요. 다크 테마 말고 밝은 테마도 있으면 좋겠어요.",ts:now-26*3600e3}];
-    status("미리보기 모드예요. 서버가 연결되기 전이라 쓴 쪽지는 이 화면에서만 보이고 저장되지 않아요.");render();return}
-  fetch(NOTES_API+"/api/notes").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){notes=j.notes||[];render()}).catch(function(){status("쪽지를 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.")});
-}
 function send(d,done){
   d.name=(d.name||"").trim();d.text=(d.text||"").trim();
-  if(!d.name||!d.text){status("닉네임과 내용을 입력해 주세요.");done(false);return}
   if(d.hp){done(false);return}
-  if(local){var lid=Date.now()%1e9;TK[lid]="local";notes.push({id:lid,parent:d.parent||0,name:d.name,text:d.text,ts:Date.now(),admin:ADM?1:0});status("미리보기 모드: 저장되지 않았어요.");render();done(true);return}
-  fetch(NOTES_API+"/api/notes",{method:"POST",headers:hdr(0),body:JSON.stringify({name:d.name,text:d.text,parent:d.parent||0,hp:d.hp||""})})
-    .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})
-    .then(function(x){if(!x.ok){status(x.j&&x.j.error||"등록하지 못했어요.");done(false);return}status("쪽지를 붙였어요!");if(x.j.token&&x.j.note.id){TK[x.j.note.id]=x.j.token;saveTK()}notes.push(x.j.note);render();done(true)})
-    .catch(function(){status("등록하지 못했어요. 잠시 뒤에 다시 시도해 주세요.");done(false)});
+  if(!d.name||!d.text){status("닉네임과 내용을 입력해 주세요.");done(false);return}
+  if(!M){status("아직 준비 중이에요. 잠시 뒤에 다시 시도해 주세요.");done(false);return}
+  var need=user?Promise.resolve(user):M.signInAnonymously(M.auth).then(function(c){return c.user});
+  need.then(function(u){
+    user=u;var b=M.writeBatch(M.db);
+    b.set(M.doc(M.db,"limits",u.uid),{last:M.serverTimestamp()});
+    b.set(M.doc(M.collection(M.db,"notes")),{parent:d.parent||"",name:d.name,text:d.text,ts:M.serverTimestamp(),owner:u.uid,admin:isAdmin(),edited:false});
+    return b.commit();
+  }).then(function(){status("쪽지를 붙였어요!");done(true)}).catch(function(e){status(errMsg(e));done(false)});
 }
-if(ADM){$("ntName").value="UBT";status("운영자 모드: 모든 쪽지를 수정·삭제할 수 있고, 쓰는 글에는 \"운영자\" 표시가 붙어요. 주소 뒤에 #admin을 다시 열고 취소하면 꺼져요.")}
+function startNotes(){
+  var B="https://www.gstatic.com/firebasejs/10.14.1/";
+  Promise.all([import(B+"firebase-app.js"),import(B+"firebase-auth.js"),import(B+"firebase-firestore.js")]).then(function(m){
+    var app=m[0].initializeApp(FB);
+    M={auth:m[1].getAuth(app),db:m[2].getFirestore(app),signInAnonymously:m[1].signInAnonymously,
+       doc:m[2].doc,collection:m[2].collection,writeBatch:m[2].writeBatch,serverTimestamp:m[2].serverTimestamp,
+       updateDoc:m[2].updateDoc,deleteDoc:m[2].deleteDoc,GoogleAuthProvider:m[1].GoogleAuthProvider,signInWithPopup:m[1].signInWithPopup,signOut:m[1].signOut};
+    m[1].onAuthStateChanged(M.auth,function(u){user=u;render();$("admLink").textContent=isAdmin()?"운영자 로그아웃":"운영자"});
+    m[2].onSnapshot(m[2].query(m[2].collection(M.db,"notes"),m[2].orderBy("ts","desc"),m[2].limit(300)),function(snap){
+      notes=snap.docs.map(function(x){var v=x.data();return{id:x.id,parent:v.parent||"",name:v.name,text:v.text,ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now(),admin:v.admin?1:0,edited:v.edited?1:0,owner:v.owner}});
+      if(!ready){ready=true;$("ntForm").style.display="";$("ntGrid").style.display="";status("")}
+      render();
+    },function(){ready=false;$("ntForm").style.display="none";$("ntMore").style.display="none";$("ntGrid").innerHTML="";status("쪽지 게시판은 곧 열려요. 그동안 의견은 uxbiztech@gmail.com으로 보내 주세요.")});
+  }).catch(function(){status("쪽지를 불러오지 못했어요. 잠시 뒤에 다시 시도해 주세요.")});
+}
+$("ntForm").style.display="none";status("쪽지를 불러오는 중…");
 $("ntText").addEventListener("input",function(){$("ntCount").textContent=this.value.length+" / 300"});
 $("ntForm").addEventListener("submit",function(e){e.preventDefault();var b=$("ntSend");b.disabled=true;
-  send({name:$("ntName").value,text:$("ntText").value,parent:0,hp:$("ntHp").value},function(ok){b.disabled=false;if(ok){$("ntText").value="";$("ntCount").textContent="0 / 300"}})});
+  send({name:$("ntName").value,text:$("ntText").value,parent:"",hp:$("ntHp").value},function(ok){b.disabled=false;if(ok){$("ntText").value="";$("ntCount").textContent="0 / 300"}})});
 $("ntMore").addEventListener("click",function(){shown+=6;render()});
-load();
+$("admLink").addEventListener("click",function(e){e.preventDefault();if(!M)return;
+  if(isAdmin()){M.signOut(M.auth);status("운영자에서 로그아웃했어요.");return}
+  M.signInWithPopup(M.auth,new M.GoogleAuthProvider()).then(function(c){if(c.user.email===ADMIN_EMAIL&&c.user.emailVerified){status("운영자 모드: 모든 쪽지를 수정·삭제할 수 있고, 쓰는 글에는 \"운영자\" 표시가 붙어요.");$("ntName").value="UBT"}else{M.signOut(M.auth);status("운영자 계정이 아니에요.")}}).catch(function(){})});
+if("requestIdleCallback"in window)requestIdleCallback(startNotes,{timeout:2500});else setTimeout(startNotes,800);
 
 /* ── 쿠키 동의 → Google Analytics (동의한 경우에만 로드) ── */
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
