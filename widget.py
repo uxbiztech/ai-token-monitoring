@@ -1704,13 +1704,14 @@ class ClaudeWidget(QWidget):
                 act = QAction(label, sub, checkable=True, checked=(Path(ac["dir"]) == Path(cur)))
                 act.triggered.connect(lambda _=False, d=ac["dir"]: self.switch_account(d))
                 sub.addAction(act)
+        # ── 보기 ──
         if self.active():
             a = QAction("한도·토큰 펼치기" if self.collapsed else "한도·토큰 접기", m); a.triggered.connect(self.toggle_collapsed); m.addAction(a)
-        if self.active() and not self.is_collapsed():
-            a = QAction("다음 카드", m); a.triggered.connect(lambda: self.start_flip(1)); m.addAction(a)
-            a = QAction("이전 카드", m); a.triggered.connect(lambda: self.start_flip(-1)); m.addAction(a)
         a = QAction("트레이로 숨기기", m); a.triggered.connect(self.hide_to_tray); m.addAction(a)
         a = QAction("지금 새로고침", m); a.triggered.connect(self.refresh_evt.set); m.addAction(a)
+        m.addSeparator()
+
+        # ── 창 표시 설정 ──
         a = QAction("항상 위에 표시", m, checkable=True, checked=self.settings.get("topmost", True))
         a.triggered.connect(self.toggle_topmost); m.addAction(a)
         a = QAction("토큰에 캐시 포함", m, checkable=True, checked=self.include_cache)
@@ -1718,11 +1719,13 @@ class ClaudeWidget(QWidget):
         sub = m.addMenu("투명도")
         for v in (100, 90, 80, 70, 60):
             act = QAction(f"{v}%", sub); act.triggered.connect(lambda _=False, v=v: self.set_opacity(v / 100)); sub.addAction(act)
+
+        # ── Claude 연동 ──
         if self.consented and not self.demo_mode:
-            a = QAction("Claude 연동 해제", m); a.triggered.connect(self.revoke_consent); m.addAction(a)
-        if self.consented and not self.demo_mode:
+            m.addSeparator()
             a = QAction("로그인 정보로 직접 조회 (고급)", m, checkable=True, checked=bool(self.settings.get("direct_query", False)))
             a.triggered.connect(self.toggle_direct_query); m.addAction(a)
+            a = QAction("Claude 연동 해제", m); a.triggered.connect(self.revoke_consent); m.addAction(a)
         if STATS_URL:
             sub = m.addMenu("익명 통계 · 오류 보고")
             a = QAction("익명 사용 통계 보내기", sub, checkable=True, checked=bool(self.settings.get("stats")))
@@ -1730,11 +1733,15 @@ class ClaudeWidget(QWidget):
             a = QAction("오류가 나면 자동으로 알려 주기", sub, checkable=True, checked=bool(self.settings.get("report_errors")))
             a.triggered.connect(lambda: self.toggle_setting("report_errors")); sub.addAction(a)
             a = QAction("보내는 내용 보기", sub); a.triggered.connect(self.show_payload); sub.addAction(a)
+
+        # ── 업데이트 · 기타 ──
+        m.addSeparator()
         a = QAction("새 버전 자동 확인", m, checkable=True, checked=bool(self.settings.get("auto_update_check", True)))
         a.triggered.connect(lambda: self.toggle_setting("auto_update_check", True)); m.addAction(a)
         a = QAction("새 버전 확인", m); a.triggered.connect(lambda: self.check_update(True)); m.addAction(a)
         a = QAction("데모 데이터로 보기", m, checkable=True, checked=self.demo_mode)
         a.triggered.connect(self.toggle_demo); m.addAction(a)
+
         m.addSeparator()
         a = QAction("종료", m); a.triggered.connect(QApplication.quit); m.addAction(a)
         m.exec(e.globalPos())
