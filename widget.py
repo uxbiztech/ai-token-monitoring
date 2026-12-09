@@ -49,7 +49,9 @@ USAGE_URL = "https://api.anthropic.com/api/oauth/usage"   # 비공식: 바뀔 �
 APP_TITLE = "AI Token Monitoring"
 APP_VERSION = "1.0.0"                      # 빌드 시 태그(v1.0.1 …)로 자동 교체됩니다
 CONTACT_EMAIL = "uxbiztech@gmail.com"
-STATS_URL = os.environ.get("AITM_STATS_URL", "")   # 익명 통계/오류 보고를 받는 주소 (비어 있으면 기능이 꺼져 있음)
+STATS_URL = os.environ.get("AITM_STATS_URL", "")   # 익명 '사용 통계(하트비트)' 만 받는 주소 (비어 있으면 그 기능만 꺼짐)
+FIREBASE_API_KEY = "AIzaSyApSgCeOx_1GcjTDwWyyNKYOA5SQoY8Ee8"      # 랜딩 사이트와 같은 Firebase 프로젝트 (공개 키, 보안은 Firestore 규칙이 담당)
+FIREBASE_PROJECT_ID = "ai-token-monitoring"
 UPDATE_CHECK_SEC = 12 * 3600
 
 # 오류 번호: 화면과 문의 메일에 같이 표시됩니다
@@ -633,7 +635,7 @@ CH_COLLAPSED = 244           # 접은 상태: 시계 + 토글 + 띠광고만
 
 
 # ──────────────────────────────────────────────────────────────
-#  익명 통계 · 오류 보고 · 새 버전 확인  (모두 사용자가 선택, STATS_URL 이 비어 있으면 꺼짐)
+#  익명 통계(하트비트, STATS_URL 있어야 동작) · 오류 보고(Firebase, 항상 가능) · 새 버전 확인  (모두 사용자가 선택)
 # ──────────────────────────────────────────────────────────────
 def os_label() -> str:
     try:
@@ -668,6 +670,36 @@ def post_json(obj: dict) -> bool:
         rq = urllib.request.Request(STATS_URL, data=json.dumps(obj, ensure_ascii=False).encode("utf-8"),
                                     headers={"Content-Type": "application/json", "User-Agent": f"aitm/{APP_VERSION}"})
         with urllib.request.urlopen(rq, timeout=8):
+            return True
+    except Exception:
+        return False
+
+
+def post_error_report(code: str, detail: str) -> bool:
+    """오류 내용을 Firebase(Firestore)의 error_reports 컬렉션으로 전송.
+    사이트와 같은 프로젝트를 쓰지만, 로그인 없이 익명 인증만 받아서 '쓰기 전용'으로 보냄 (읽기는 Firestore 규칙으로 막아둠).
+    detail 은 호출 전에 sanitize() 를 거쳐 경로·이메일 등은 이미 지워진 상태여야 함."""
+    try:
+        auth_rq = urllib.request.Request(
+            f"https://identitytoolkit.googleapis.com/v1/accounts:signUp?key={FIREBASE_API_KEY}",
+            data=json.dumps({"returnSecureToken": True}).encode("utf-8"),
+            headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(auth_rq, timeout=8) as r:
+            token = json.loads(r.read().decode("utf-8")).get("idToken")
+        if not token:
+            return False
+        doc = {"fields": {
+            "code": {"stringValue": str(code)[:40]},
+            "detail": {"stringValue": str(detail)[:1500]},
+            "version": {"stringValue": APP_VERSION},
+            "os": {"stringValue": os_label()},
+            "ts": {"integerValue": str(int(time.time()))},
+        }}
+        fs_rq = urllib.request.Request(
+            f"https://firestore.googleapis.com/v1/projects/{FIREBASE_PROJECT_ID}/databases/(default)/documents/error_reports",
+            data=json.dumps(doc).encode("utf-8"),
+            headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}"})
+        with urllib.request.urlopen(fs_rq, timeout=8):
             return True
     except Exception:
         return False
@@ -1068,11 +1100,13 @@ class ClaudeWidget(QWidget):
 
     # ── 익명 통계 · 오류 보고 · 새 버전 ──
     def show_payload(self):
-        ex = json.dumps([stats_payload(self.settings, "hb"),
-                         stats_payload(self.settings, "err", code="E104", msg="응답 형식이 달라졌어요")], ensure_ascii=False, indent=2)
+        examples = [{"code": "E104", "detail": "응답 형식이 달라졌어요", "version": APP_VERSION, "os": os_label(), "ts": int(time.time())}]
+        if STATS_URL:
+            examples.insert(0, stats_payload(self.settings, "hb"))
         box = QMessageBox(QMessageBox.Icon.Information, "보내는 내용",
                            "켜기를 선택한 경우에만, 아래와 같은 내용만 보냅니다.\n"
-                           "로그인 정보, 사용량, 프로젝트 이름, 폴더 경로는 보내지 않아요.\n\n" + ex,
+                           "로그인 정보, 사용량, 프로젝트 이름, 폴더 경로는 보내지 않아요 (오류 내용도 보내기 전에 지워요).\n\n"
+                           + json.dumps(examples, ensure_ascii=False, indent=2),
                            QMessageBox.StandardButton.Ok, self)
         _front(box); box.exec()
 
@@ -1138,13 +1172,13 @@ class ClaudeWidget(QWidget):
         self.refresh_evt.set()
 
     def report_error(self, code: str, detail: str = "", force: bool = False):
-        if not STATS_URL or (not force and not self.settings.get("report_errors")):
+        if not force and not self.settings.get("report_errors"):
             return
         now = time.time()
         if not force and now - self._err_sent.get(code, 0) < 3600:      # 같은 오류는 1시간에 한 번만
             return
         self._err_sent[code] = now
-        threading.Thread(target=post_json, args=(stats_payload(self.settings, "err", code=code, msg=sanitize(detail)),), daemon=True).start()
+        threading.Thread(target=post_error_report, args=(code, sanitize(detail)), daemon=True).start()
 
     def on_error(self, info):
         code, detail = info.get("code", "E900"), info.get("detail", "")
@@ -1157,7 +1191,7 @@ class ClaudeWidget(QWidget):
         box.setWindowTitle(APP_TITLE)
         box.setText(f"예기치 않은 오류가 발생했어요 ({code})\n앱은 계속 사용할 수 있어요. 반복되면 문의해 주세요.")
         b_mail = box.addButton("문의하기", QMessageBox.ButtonRole.AcceptRole)
-        b_send = box.addButton("오류 내용 보내기", QMessageBox.ButtonRole.ActionRole) if (STATS_URL and not self.settings.get("report_errors")) else None
+        b_send = box.addButton("오류 내용 보내기", QMessageBox.ButtonRole.ActionRole) if not self.settings.get("report_errors") else None
         box.addButton("닫기", QMessageBox.ButtonRole.RejectRole)
         box.exec()
         if box.clickedButton() is b_mail:
@@ -1737,19 +1771,19 @@ class ClaudeWidget(QWidget):
             act = QAction(f"{v}%", sub); act.triggered.connect(lambda _=False, v=v: self.set_opacity(v / 100)); sub.addAction(act)
 
         # ── Claude 연동 (중메뉴) ──
-        if (self.consented and not self.demo_mode) or STATS_URL:
+        if self.consented and not self.demo_mode:
             grp = m.addMenu("Claude 연동")
-            if self.consented and not self.demo_mode:
-                a = QAction("로그인 정보로 직접 조회 (고급)", grp, checkable=True, checked=bool(self.settings.get("direct_query", False)))
-                a.triggered.connect(self.toggle_direct_query); grp.addAction(a)
-                a = QAction("Claude 연동 해제", grp); a.triggered.connect(self.revoke_consent); grp.addAction(a)
-            if STATS_URL:
-                sub = grp.addMenu("익명 통계 · 오류 보고")
-                a = QAction("익명 사용 통계 보내기", sub, checkable=True, checked=bool(self.settings.get("stats")))
-                a.triggered.connect(lambda: self.toggle_setting("stats")); sub.addAction(a)
-                a = QAction("오류가 나면 자동으로 알려 주기", sub, checkable=True, checked=bool(self.settings.get("report_errors")))
-                a.triggered.connect(lambda: self.toggle_setting("report_errors")); sub.addAction(a)
-                a = QAction("보내는 내용 보기", sub); a.triggered.connect(self.show_payload); sub.addAction(a)
+            a = QAction("로그인 정보로 직접 조회 (고급)", grp, checkable=True, checked=bool(self.settings.get("direct_query", False)))
+            a.triggered.connect(self.toggle_direct_query); grp.addAction(a)
+            a = QAction("Claude 연동 해제", grp); a.triggered.connect(self.revoke_consent); grp.addAction(a)
+        # ── 익명 통계 · 오류 보고 (중메뉴, 오류 보고는 STATS_URL 없이도 항상 가능) ──
+        sub = m.addMenu("익명 통계 · 오류 보고")
+        if STATS_URL:
+            a = QAction("익명 사용 통계 보내기", sub, checkable=True, checked=bool(self.settings.get("stats")))
+            a.triggered.connect(lambda: self.toggle_setting("stats")); sub.addAction(a)
+        a = QAction("오류가 나면 자동으로 알려 주기", sub, checkable=True, checked=bool(self.settings.get("report_errors")))
+        a.triggered.connect(lambda: self.toggle_setting("report_errors")); sub.addAction(a)
+        a = QAction("보내는 내용 보기", sub); a.triggered.connect(self.show_payload); sub.addAction(a)
 
         # ── 업데이트 · 기타 (중메뉴) ──
         grp = m.addMenu("업데이트 · 기타")
