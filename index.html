@@ -218,7 +218,7 @@ h1,h2,h3{margin:0}
 <h2 style="font-size:38px;line-height:1.3;font-weight:800">쪽지로 남겨 주세요</h2>
 <p class="muted" style="margin:0;font-size:17px;line-height:1.7;max-width:560px">써 보신 느낌, 불편한 점, 있었으면 하는 기능을 가볍게 적어 주세요. 쪽지마다 답글도 달 수 있어요.</p></div>
 <form id="ntForm" class="nt-form" autocomplete="off">
-<div class="nt-row" style="justify-content:flex-start"><input id="ntName" maxlength="20" placeholder="닉네임 (최대 20자)" style="max-width:260px" aria-label="닉네임" required></div>
+<div class="nt-row" style="justify-content:flex-start"><span class="nt-note">닉네임 <b id="ntNick" style="color:#FFB594"></b> · 자동으로 정해지고, 이 탭을 닫으면 바뀌어요</span><input type="hidden" id="ntName"></div>
 <textarea id="ntText" maxlength="300" placeholder="쪽지 내용 (최대 300자)" aria-label="쪽지 내용" required></textarea>
 <input class="hp" id="ntHp" tabindex="-1" aria-hidden="true" autocomplete="off" placeholder="비워 두세요">
 <div class="nt-row"><span class="nt-note" id="ntCount">0 / 300</span><button class="nt-btn" id="ntSend" type="submit">쪽지 붙이기</button></div>
@@ -363,6 +363,9 @@ function isAdmin(){return !!(user&&user.email===ADMIN_EMAIL&&user.emailVerified)
 function mine(n){return !!(user&&n.owner===user.uid)}
 function ago(ts){var d=(Date.now()-ts)/1000;if(d<60)return"방금 전";if(d<3600)return Math.floor(d/60)+"분 전";if(d<86400)return Math.floor(d/3600)+"시간 전";if(d<86400*30)return Math.floor(d/86400)+"일 전";var x=new Date(ts);return x.getFullYear()+"."+(x.getMonth()+1)+"."+x.getDate()}
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
+var NICK_A=["느긋한","반짝이는","용감한","엉뚱한","차분한","씩씩한","졸린","수줍은","명랑한","든든한","포근한","재빠른"],NICK_B=["고래","여우","수달","펭귄","고양이","부엉이","다람쥐","판다","오리","토끼","곰","너구리"],nickMem="";
+function nick(){if(isAdmin())return"UBT";var k="ubtNick",v="";try{v=sessionStorage.getItem(k)||""}catch(e){}if(!v)v=nickMem;if(!v){v=NICK_A[Math.floor(Math.random()*NICK_A.length)]+" "+NICK_B[Math.floor(Math.random()*NICK_B.length)]+" "+(10+Math.floor(Math.random()*90));try{sessionStorage.setItem(k,v)}catch(e){}}nickMem=v;return v}
+function showNick(){var e=$("ntNick");if(e)e.textContent=isAdmin()?"UBT (운영자)":nick()}
 function head(n){var h=el("div","nm");h.appendChild(el("span","",n.name));if(n.admin)h.appendChild(el("span","badge","운영자"));h.appendChild(el("span","tm",ago(n.ts)+(n.edited?" · 수정됨":"")));return h}
 function status(t){$("ntStatus").textContent=t||""}
 function errMsg(e){var c=e&&e.code||"";if(c.indexOf("permission-denied")>=0)return"등록하지 못했어요. 15초 간격으로만 쓸 수 있고, 링크는 한 개까지만 넣을 수 있어요.";if(c.indexOf("unavailable")>=0||c.indexOf("network")>=0)return"네트워크 문제로 처리하지 못했어요. 잠시 뒤에 다시 시도해 주세요.";return"처리하지 못했어요. 잠시 뒤에 다시 시도해 주세요."}
@@ -399,18 +402,17 @@ function render(){
       var rr=el("div","nt-rep");rr.appendChild(head(r));var rt=el("p","tx",r.text);rr.appendChild(rt);actions(r,rr,rt);c.appendChild(rr)});
     var b=el("button","nt-link","↳ 답글 달기");b.type="button";
     var f=el("form","nt-rform");
-    var ni=el("input");ni.maxLength=20;ni.placeholder="닉네임";ni.required=true;if(isAdmin())ni.value="UBT";
-    var ti=el("textarea");ti.maxLength=300;ti.placeholder="답글 (최대 300자)";ti.required=true;
+        var ti=el("textarea");ti.maxLength=300;ti.placeholder="답글 (최대 300자)";ti.required=true;
     var hp=el("input","hp");hp.tabIndex=-1;
     var sb=el("button","nt-btn","답글 붙이기");sb.type="submit";sb.style.fontSize="14px";sb.style.padding="8px 16px";
-    f.appendChild(ni);f.appendChild(ti);f.appendChild(hp);f.appendChild(sb);
-    b.addEventListener("click",function(){f.classList.toggle("open");if(f.classList.contains("open"))ni.focus()});
-    f.addEventListener("submit",function(e){e.preventDefault();sb.disabled=true;send({name:ni.value,text:ti.value,parent:n.id,hp:hp.value},function(ok){sb.disabled=false;if(ok)f.classList.remove("open")})});
+    f.appendChild(ti);f.appendChild(hp);f.appendChild(sb);
+    b.addEventListener("click",function(){f.classList.toggle("open");if(f.classList.contains("open"))ti.focus()});
+    f.addEventListener("submit",function(e){e.preventDefault();sb.disabled=true;send({text:ti.value,parent:n.id,hp:hp.value},function(ok){sb.disabled=false;if(ok)f.classList.remove("open")})});
     c.appendChild(b);c.appendChild(f);g.appendChild(c)});
   $("ntMore").style.display=tops.length>shown?"inline-block":"none";
 }
 function send(d,done){
-  d.name=(d.name||"").trim();d.text=(d.text||"").trim();
+  d.name=nick();d.text=(d.text||"").trim();
   if(d.hp){done(false);return}
   if(!d.name||!d.text){status("닉네임과 내용을 입력해 주세요.");done(false);return}
   if(!M){status("아직 준비 중이에요. 잠시 뒤에 다시 시도해 주세요.");done(false);return}
@@ -429,7 +431,7 @@ function startNotes(){
     M={auth:m[1].getAuth(app),db:m[2].getFirestore(app),signInAnonymously:m[1].signInAnonymously,
        doc:m[2].doc,collection:m[2].collection,writeBatch:m[2].writeBatch,serverTimestamp:m[2].serverTimestamp,
        updateDoc:m[2].updateDoc,deleteDoc:m[2].deleteDoc,GoogleAuthProvider:m[1].GoogleAuthProvider,signInWithPopup:m[1].signInWithPopup,signOut:m[1].signOut};
-    m[1].onAuthStateChanged(M.auth,function(u){user=u;render();$("admLink").textContent=isAdmin()?"운영자 로그아웃":"운영자"});
+    m[1].onAuthStateChanged(M.auth,function(u){user=u;showNick();render();$("admLink").textContent=isAdmin()?"운영자 로그아웃":"운영자"});
     m[2].onSnapshot(m[2].query(m[2].collection(M.db,"notes"),m[2].orderBy("ts","desc"),m[2].limit(300)),function(snap){
       notes=snap.docs.map(function(x){var v=x.data();return{id:x.id,parent:v.parent||"",name:v.name,text:v.text,ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now(),admin:v.admin?1:0,edited:v.edited?1:0,owner:v.owner}});
       if(!ready){ready=true;$("ntForm").style.display="";$("ntGrid").style.display="";status("")}
@@ -440,11 +442,11 @@ function startNotes(){
 $("ntForm").style.display="none";status("쪽지를 불러오는 중…");
 $("ntText").addEventListener("input",function(){$("ntCount").textContent=this.value.length+" / 300"});
 $("ntForm").addEventListener("submit",function(e){e.preventDefault();var b=$("ntSend");b.disabled=true;
-  send({name:$("ntName").value,text:$("ntText").value,parent:"",hp:$("ntHp").value},function(ok){b.disabled=false;if(ok){$("ntText").value="";$("ntCount").textContent="0 / 300"}})});
+  send({text:$("ntText").value,parent:"",hp:$("ntHp").value},function(ok){b.disabled=false;if(ok){$("ntText").value="";$("ntCount").textContent="0 / 300"}})});
 $("ntMore").addEventListener("click",function(){shown+=6;render()});
 $("admLink").addEventListener("click",function(e){e.preventDefault();if(!M)return;
   if(isAdmin()){M.signOut(M.auth);status("운영자에서 로그아웃했어요.");return}
-  M.signInWithPopup(M.auth,new M.GoogleAuthProvider()).then(function(c){if(c.user.email===ADMIN_EMAIL&&c.user.emailVerified){status("운영자 모드: 모든 쪽지를 수정·삭제할 수 있고, 쓰는 글에는 \"운영자\" 표시가 붙어요.");$("ntName").value="UBT"}else{M.signOut(M.auth);status("운영자 계정이 아니에요.")}}).catch(function(){})});
+  M.signInWithPopup(M.auth,new M.GoogleAuthProvider()).then(function(c){if(c.user.email===ADMIN_EMAIL&&c.user.emailVerified){status("운영자 모드: 모든 쪽지를 수정·삭제할 수 있고, 쓰는 글에는 \"운영자\" 표시가 붙어요.");showNick()}else{M.signOut(M.auth);status("운영자 계정이 아니에요.")}}).catch(function(){})});
 if("requestIdleCallback"in window)requestIdleCallback(startNotes,{timeout:2500});else setTimeout(startNotes,800);
 
 /* ── 쿠키 동의 → Google Analytics (동의한 경우에만 로드) ── */
