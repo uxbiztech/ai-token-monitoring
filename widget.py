@@ -254,8 +254,8 @@ def fetch_usage() -> dict:
     token, exp = read_oauth_token()
     if not token:
         return {"ok": False, "error": E("E107"), "code": "E107"}
-    if exp and exp < time.time() - 5:
-        return {"ok": False, "error": E("E103"), "code": "E103"}
+    # 로컬에 저장된 만료 시각(exp)은 단위·시계 오차로 어긋날 수 있어 미리 걸러내지 않고,
+    # 실제 서버 응답(401)으로만 만료 여부를 판단합니다.
     req = urllib.request.Request(USAGE_URL, headers={
         "Authorization": f"Bearer {token}",
         "anthropic-beta": "oauth-2025-04-20",
