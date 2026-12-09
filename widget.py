@@ -1287,10 +1287,10 @@ class ClaudeWidget(QWidget):
                     QApplication.quit(); return
                 except Exception as ex:
                     st["err"] = str(ex)
-            box = QMessageBox(QMessageBox.Icon.Warning, APP_TITLE,
-                               "자동 업데이트에 실패했어요. 다운로드 페이지를 열게요.\n(" + st["err"] + ")",
-                               QMessageBox.StandardButton.Ok, self)
-            _front(box); box.exec()
+            fail_box = QMessageBox(QMessageBox.Icon.Warning, APP_TITLE,
+                                    "자동 업데이트에 실패했어요. 다운로드 페이지를 열게요.\n(" + st["err"] + ")",
+                                    QMessageBox.StandardButton.Ok, self)
+            _front(fail_box); fail_box.exec()
             QDesktopServices.openUrl(QUrl(fallback_url))
         tm = QTimer(self); tm.timeout.connect(poll); tm.start(300)
 
