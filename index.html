@@ -416,10 +416,12 @@ function render(){
     c.appendChild(b);c.appendChild(f);g.appendChild(c)});
   $("ntMore").style.display=tops.length>shown?"inline-block":"none";
 }
+var lastPost=0;
 function send(d,done){
   d.name=nick();d.text=(d.text||"").trim();
   if(d.hp){done(false);return}
   if(!d.name||!d.text){status("닉네임과 내용을 입력해 주세요.");done(false);return}
+  var left=15-Math.floor((Date.now()-lastPost)/1000);if(!isAdmin()&&left>0){status("방금 쓰셨어요! "+left+"초 뒤에 다시 쓸 수 있어요.");done(false);return}
   if(!M){status("아직 준비 중이에요. 잠시 뒤에 다시 시도해 주세요.");done(false);return}
   var need=user?Promise.resolve(user):M.signInAnonymously(M.auth).then(function(c){return c.user});
   need.then(function(u){
@@ -427,7 +429,7 @@ function send(d,done){
     b.set(M.doc(M.db,"limits",u.uid),{last:M.serverTimestamp()});
     b.set(M.doc(M.collection(M.db,"notes")),{parent:d.parent||"",name:d.name,text:d.text,ts:M.serverTimestamp(),owner:u.uid,admin:isAdmin(),edited:false});
     return b.commit();
-  }).then(function(){status("쪽지를 붙였어요!");done(true)}).catch(function(e){status(errMsg(e));done(false)});
+  }).then(function(){lastPost=Date.now();status("쪽지를 붙였어요!");done(true)}).catch(function(e){status(errMsg(e));done(false)});
 }
 document.addEventListener("click",function(e){if(e.target&&e.target.id==="ntRoll")rollNick()});
 function startNotes(){
