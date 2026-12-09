@@ -1024,13 +1024,13 @@ class ClaudeWidget(QWidget):
             return
         self.consented = True
         self.settings["consented"] = True
+        self.settings["direct_query"] = True                    # 연동 안내에서 동의받음: 실행 중인 Claude Code 와 무관하게 한도를 바로 조회
         save_settings(self.settings)
         ok, msg = aihook.install()                               # 상태줄 + 응답 시작/끝 훅 연동 (원래 설정은 백업)
         if not ok:
             QMessageBox.warning(self, APP_TITLE, E("E401", msg) + "\n\n토큰 수는 표시되지만 한도(%)는 나오지 않을 수 있어요.")
         self.refresh_evt.set()
         QTimer.singleShot(600, self.ask_privacy_choices)
-        QTimer.singleShot(2500, self.ask_direct_fallback)
 
     def revoke_consent(self):
         aihook.remove()                                          # Claude Code 설정을 원래대로 되돌림
@@ -1842,9 +1842,9 @@ class ClaudeWidget(QWidget):
         nb = QRectF(ix, top + 196, iw, 108)
         p.setPen(Qt.PenStyle.NoPen); p.setBrush(C("#000000", 60)); p.drawRoundedRect(nb, 12, 12)
         self.txt(p, nb.x() + 12, nb.y() + 9, nb.width() - 24, nb.height() - 14,
-                 "연동하면 이 PC의 Claude Code 작업 기록(토큰 수)을 읽고, 한도(%)를 받기 위해 Claude Code 설정에 "
-                 "상태줄 연동을 추가합니다(원래대로 되돌릴 수 있어요). 로그인 정보는 읽지 않으며 외부로 "
-                 "아무것도 보내지 않아요. Anthropic과 무관한 비공식 프로그램입니다.",
+                 "연동하면 Claude Code 작업 기록(토큰 수)을 읽고, 한도(%)를 바로 보여주려고 이 PC의 Claude 로그인 "
+                 "정보로 Anthropic 서버(api.anthropic.com)에만 조회합니다. Claude Code 설정에 상태줄 연동도 "
+                 "추가해요(되돌릴 수 있음). 그 외 외부로는 보내지 않아요. Anthropic과 무관한 비공식 프로그램입니다.",
                  10, QFont.Weight.Normal, C("#ffffff", 150), wrap=True)
 
         # 연동하기 버튼
