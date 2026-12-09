@@ -1171,13 +1171,15 @@ class ClaudeWidget(QWidget):
 
     def _update_loop(self):
         time.sleep(3)                                     # 창이 뜨고 잠깐 뒤 바로 확인 (예전엔 20초 대기)
+        first = True
         while True:
             try:
                 if GITHUB_REPO and not self.demo_mode and self.settings.get("auto_update_check", True):
-                    info = fetch_update_info(); info["manual"] = False
+                    info = fetch_update_info(); info["manual"] = first        # 실행 직후 1회는 결과를 팝업으로 바로 보여줌
                     self.bus.update.emit(info)
             except Exception:
                 pass
+            first = False
             time.sleep(UPDATE_CHECK_SEC)
 
     def check_update(self, manual: bool = True):
