@@ -478,8 +478,8 @@ f.addEventListener("submit",function(e){
   var d={name:document.getElementById("inqName").value.trim(),phone:document.getElementById("inqTel").value.trim(),email:document.getElementById("inqMail").value.trim(),message:document.getElementById("inqMsg").value.trim(),
     secret:(document.getElementById("inqSecret").checked?"비밀글":"공개"),_subject:"[AI 제작툴 문의] "+document.getElementById("inqName").value.trim(),_template:"table",_captcha:"false"};
   if(!d.name||!d.phone||!d.email||!d.message){st.textContent="모든 칸을 입력해 주세요.";return}
-  btn.disabled=true;st.textContent="보내는 중…";
-  fetch("https://formsubmit.co/ajax/uxbiztech@gmail.com",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(d)})
+  btn.disabled=true;st.textContent="보내는 중… 메일 전송에 최대 1분쯤 걸릴 수 있어요. 창을 닫지 말고 기다려 주세요.";var ac=new AbortController();setTimeout(function(){ac.abort()},90000);
+  fetch("https://formsubmit.co/ajax/uxbiztech@gmail.com",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(d),signal:ac.signal})
     .then(function(r){return r.json()})
     .then(function(j){
       if(j&&(j.success===true||j.success==="true")){last=Date.now();var sec=document.getElementById("inqSecret").checked,tx=d.message;st.textContent="문의가 전달됐어요. 확인 후 연락드릴게요!";f.reset();saveInq(tx,sec).then(function(ok){if(ok)st.textContent="문의가 전달됐어요. 확인 후 연락드릴게요! (소개 페이지 목록에도 올라가요)"})}
