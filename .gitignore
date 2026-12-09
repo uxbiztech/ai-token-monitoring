@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+build/
+dist/
+installer_out/
+*.spec
+.venv/
+dist_hook/
+build_hook/
