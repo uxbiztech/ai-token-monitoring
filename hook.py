@@ -26,6 +26,7 @@ RL_NAME = "usage_widget_rl.json"                  # 한도 값
 STATE_NAME = "usage_widget_state.json"            # 응답 중/쉼 상태
 CHAIN_NAME = "usage_widget_chain.txt"             # 기존 상태줄 명령 보관
 BACKUP_NAME = "settings.json.aitm-backup"
+DEBUG_NAME = "usage_widget_debug.json"            # 진단용: Claude Code 가 보낸 원본 statusLine 입력
 HOOK_EVENTS = {"UserPromptSubmit": "start", "Stop": "stop", "SessionEnd": "stop"}
 
 
@@ -48,6 +49,18 @@ def run_statusline() -> None:
     except Exception:
         data = {}
     rl = (data.get("rate_limits") or {}) if isinstance(data, dict) else {}
+
+    try:  # 진단용: rate_limits 유무/최상위 키만 기록 (원본 전체도 보관해서 직접 열어볼 수 있게)
+        d = cfg_dir(); d.mkdir(parents=True, exist_ok=True)
+        _atomic_write(d / DEBUG_NAME, json.dumps({
+            "ts": time.time(),
+            "has_rate_limits_key": isinstance(data, dict) and "rate_limits" in data,
+            "top_level_keys": sorted(data.keys()) if isinstance(data, dict) else None,
+            "rate_limits_value": rl,
+            "raw": raw[:20000],
+        }, ensure_ascii=False))
+    except Exception:
+        pass
 
     def pick(k):
         b = rl.get(k)
