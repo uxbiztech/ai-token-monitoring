@@ -25,6 +25,10 @@ h1,h2,h3{margin:0}.muted{color:#B5ADB9}
 ul{margin:0;padding:0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
 .col{display:flex;flex-direction:column;gap:12px}
+.ir{display:grid;grid-template-columns:110px 150px 1fr;gap:12px;padding:14px 20px;border-bottom:1px solid rgba(255,255,255,.06);font-size:15px;line-height:1.7;align-items:start}
+.ir:last-child{border-bottom:0}.ir .tx{white-space:pre-wrap;word-break:break-word}.ir .dt{color:#B5ADB9;font-size:14px}
+.ir button{font-family:inherit;font-size:13px;font-weight:700;background:none;border:0;color:#FFB594;cursor:pointer;padding:4px 10px 4px 0}
+@media (max-width:640px){.ir,#inquiries [style*="grid-template-columns"]{grid-template-columns:1fr!important;gap:2px}}
 </style>
 </head>
 <body>
@@ -47,6 +51,15 @@ ul{margin:0;padding:0}
 <h2 style="font-size:30px;font-weight:800">진행 방식</h2>
 <ul class="col"><li style="display:flex;gap:16px;align-items:flex-start;list-style:none;background:#1E1B26;border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:18px 22px"><span style="flex:none;width:34px;height:34px;border-radius:50%;background:#FF9D78;color:#1A1210;font-weight:800;display:flex;align-items:center;justify-content:center">1</span><div><b style="font-size:17px">문의</b><p class="muted" style="margin:6px 0 0;font-size:15px;line-height:1.7">이름·연락처·이메일과 만들고 싶은 것을 적어 보내 주세요.</p></div></li><li style="display:flex;gap:16px;align-items:flex-start;list-style:none;background:#1E1B26;border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:18px 22px"><span style="flex:none;width:34px;height:34px;border-radius:50%;background:#FF9D78;color:#1A1210;font-weight:800;display:flex;align-items:center;justify-content:center">2</span><div><b style="font-size:17px">상담</b><p class="muted" style="margin:6px 0 0;font-size:15px;line-height:1.7">필요한 기능과 범위, 일정을 함께 정리해요.</p></div></li><li style="display:flex;gap:16px;align-items:flex-start;list-style:none;background:#1E1B26;border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:18px 22px"><span style="flex:none;width:34px;height:34px;border-radius:50%;background:#FF9D78;color:#1A1210;font-weight:800;display:flex;align-items:center;justify-content:center">3</span><div><b style="font-size:17px">시안 확인</b><p class="muted" style="margin:6px 0 0;font-size:15px;line-height:1.7">핵심 화면과 동작을 먼저 보여 드려요.</p></div></li><li style="display:flex;gap:16px;align-items:flex-start;list-style:none;background:#1E1B26;border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:18px 22px"><span style="flex:none;width:34px;height:34px;border-radius:50%;background:#FF9D78;color:#1A1210;font-weight:800;display:flex;align-items:center;justify-content:center">4</span><div><b style="font-size:17px">제작 · 수정</b><p class="muted" style="margin:6px 0 0;font-size:15px;line-height:1.7">확인하면서 고치고 다듬어요.</p></div></li><li style="display:flex;gap:16px;align-items:flex-start;list-style:none;background:#1E1B26;border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:18px 22px"><span style="flex:none;width:34px;height:34px;border-radius:50%;background:#FF9D78;color:#1A1210;font-weight:800;display:flex;align-items:center;justify-content:center">5</span><div><b style="font-size:17px">전달</b><p class="muted" style="margin:6px 0 0;font-size:15px;line-height:1.7">설치해서 바로 쓸 수 있게 넘겨 드려요.</p></div></li></ul>
 </section>
+<section id="inquiries" class="wrap" style="padding-bottom:72px;display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px"><h2 style="font-size:30px;font-weight:800">고객 문의 목록</h2><span class="muted" style="font-size:14px">🔒 비밀글은 내용이 숨겨져요</span></div>
+<div style="background:#1E1B26;border:1px solid rgba(255,255,255,.08);border-radius:18px;overflow:hidden">
+<div style="display:grid;grid-template-columns:110px 150px 1fr;gap:12px;padding:12px 20px;font-size:13px;font-weight:700;color:#FF9D78;border-bottom:1px solid rgba(255,255,255,.08)"><span>날짜</span><span>닉네임</span><span>내용</span></div>
+<div id="inqList"></div>
+<p id="inqEmpty" class="muted" style="margin:0;padding:28px 20px;text-align:center;font-size:15px">불러오는 중…</p>
+</div>
+<div style="text-align:center"><button id="inqMore" style="display:none;font-family:inherit;font-size:15px;font-weight:700;padding:11px 22px;border-radius:999px;border:0;background:#2A2530;color:#F3EEEA;cursor:pointer">더 보기</button></div>
+</section>
 <section class="wrap" style="padding-bottom:96px;text-align:center;display:flex;flex-direction:column;gap:18px;align-items:center">
 <h2 style="font-size:30px;font-weight:800">만들고 싶은 게 있으신가요?</h2>
 <p class="muted" style="margin:0;font-size:17px;line-height:1.7">이름, 연락처, 이메일, 내용을 남겨 주시면 확인 후 연락드려요.</p>
@@ -54,7 +67,51 @@ ul{margin:0;padding:0}
 </section>
 </main>
 <footer class="wrap" style="padding-top:28px;padding-bottom:40px;border-top:1px solid rgba(255,255,255,.08);display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between;font-size:14px;color:#CFC8D2">
-<span>© UXBIZTECH</span><span style="display:flex;gap:18px;flex-wrap:wrap"><a href="https://uxbiztech.com" style="text-decoration:none">uxbiztech.com</a><a href="mailto:uxbiztech@gmail.com" style="text-decoration:none">uxbiztech@gmail.com</a></span>
+<span>© UXBIZTECH</span><span style="display:flex;gap:18px;flex-wrap:wrap"><a href="https://uxbiztech.com" style="text-decoration:none">uxbiztech.com</a><a href="mailto:uxbiztech@gmail.com" style="text-decoration:none">uxbiztech@gmail.com</a><a href="#" id="admLink" style="text-decoration:none;color:#A9A1AD">운영자</a></span>
 </footer>
+<script>
+(function(){
+var FB={apiKey:"AIzaSyApSgCeOx_1GcjTDwWyyNKYOA5SQoY8Ee8",authDomain:"ai-token-monitoring.firebaseapp.com",projectId:"ai-token-monitoring",storageBucket:"ai-token-monitoring.firebasestorage.app",messagingSenderId:"301726615249",appId:"1:301726615249:web:87495c4d24ab508bc0a7f0"};
+var $=function(i){return document.getElementById(i)},rows=[],shown=10,M=null,user=null,admin=false;
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function fmt(ms){var d=new Date(ms);return d.getFullYear()+"."+String(d.getMonth()+1).padStart(2,"0")+"."+String(d.getDate()).padStart(2,"0")}
+function render(){
+  var L=$("inqList");L.textContent="";
+  rows.slice(0,shown).forEach(function(r){
+    var row=el("div","ir");row.appendChild(el("span","dt",fmt(r.ts)));row.appendChild(el("span","",r.nick));
+    var c=el("div","");var tx=el("div","tx");
+    var mine=user&&r.owner===user.uid;
+    if(r.secret){tx.textContent="🔒 비밀글이에요";tx.style.color="#B5ADB9";
+      if(mine||admin){var vb=el("button","","내용 보기");vb.type="button";vb.addEventListener("click",function(){
+        M.getDoc(M.doc(M.db,"inquiry_secrets",r.id)).then(function(s){if(s.exists()){tx.textContent=s.data().text;tx.style.color="";vb.remove()}}).catch(function(){tx.textContent="내용을 불러오지 못했어요"})});c.appendChild(tx);c.appendChild(vb)}else c.appendChild(tx)}
+    else{tx.textContent=r.text;c.appendChild(tx)}
+    if(mine||admin){var db=el("button","","삭제");db.type="button";var armed=0,t;
+      db.addEventListener("click",function(){
+        if(!armed){armed=1;db.textContent="정말 삭제";db.style.color="#FF6B6B";t=setTimeout(function(){armed=0;db.textContent="삭제";db.style.color=""},4000);return}
+        clearTimeout(t);var b=M.writeBatch(M.db);b.delete(M.doc(M.db,"inquiries",r.id));if(r.secret)b.delete(M.doc(M.db,"inquiry_secrets",r.id));
+        b.commit().catch(function(){db.textContent="삭제하지 못했어요"})});
+      c.appendChild(db)}
+    row.appendChild(c);L.appendChild(row)});
+  $("inqEmpty").style.display=rows.length?"none":"block";if(!rows.length)$("inqEmpty").textContent="아직 문의가 없어요.";
+  $("inqMore").style.display=rows.length>shown?"inline-block":"none";
+}
+$("inqMore").addEventListener("click",function(){shown+=10;render()});
+var B="https://www.gstatic.com/firebasejs/10.14.1/";
+function start(){
+  Promise.all([import(B+"firebase-app.js"),import(B+"firebase-auth.js"),import(B+"firebase-firestore.js")]).then(function(m){
+    var app=m[0].initializeApp(FB);
+    M={auth:m[1].getAuth(app),db:m[2].getFirestore(app),doc:m[2].doc,getDoc:m[2].getDoc,writeBatch:m[2].writeBatch,GoogleAuthProvider:m[1].GoogleAuthProvider,signInWithPopup:m[1].signInWithPopup,signOut:m[1].signOut};
+    m[1].onAuthStateChanged(M.auth,function(u){user=u;admin=!!(u&&u.email==="uxbiztech@gmail.com"&&u.emailVerified);$("admLink").textContent=admin?"운영자 로그아웃":"운영자";render()});
+    m[2].onSnapshot(m[2].query(m[2].collection(M.db,"inquiries"),m[2].orderBy("ts","desc"),m[2].limit(200)),function(snap){
+      rows=snap.docs.map(function(x){var v=x.data();return{id:x.id,nick:v.nick,text:v.text,secret:!!v.secret,owner:v.owner,ts:v.ts&&v.ts.toMillis?v.ts.toMillis():Date.now()}});render()},
+      function(){$("inqEmpty").style.display="block";$("inqEmpty").textContent="목록을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요."});
+  }).catch(function(){$("inqEmpty").textContent="목록을 불러오지 못했어요."})
+}
+$("admLink").addEventListener("click",function(e){e.preventDefault();if(!M)return;
+  if(admin){M.signOut(M.auth);return}
+  M.signInWithPopup(M.auth,new M.GoogleAuthProvider()).then(function(c){if(!(c.user.email==="uxbiztech@gmail.com"&&c.user.emailVerified))M.signOut(M.auth)}).catch(function(){})});
+if("requestIdleCallback" in window)requestIdleCallback(start,{timeout:2000});else setTimeout(start,300);
+})();
+</script>
 </body>
 </html>

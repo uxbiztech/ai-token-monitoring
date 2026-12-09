@@ -190,7 +190,8 @@ h1,h2,h3{margin:0}
 <input id="inqMail" type="email" maxlength="80" placeholder="이메일" aria-label="이메일" required>
 <textarea id="inqMsg" maxlength="1000" placeholder="만들고 싶은 SW나 궁금한 점을 적어 주세요" aria-label="문의 내용" required></textarea>
 <input class="hp" id="inqHp" tabindex="-1" aria-hidden="true" autocomplete="off" placeholder="비워 두세요">
-<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.6;color:#CFC8D2;cursor:pointer"><input type="checkbox" id="inqOk" style="width:auto;margin-top:4px" required><span>이름·연락처·이메일·문의 내용을 답변 목적으로 보내는 데 동의해요. 내용은 메일 전송 서비스(FormSubmit)를 거쳐 uxbiztech@gmail.com으로 전달돼요.</span></label>
+<label style="display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.6;color:#F3EEEA;cursor:pointer"><input type="checkbox" id="inqSecret" style="width:auto;margin-top:4px"><span>🔒 비밀글로 등록 <span class="muted" style="font-size:13px">(목록에는 날짜와 닉네임만 보이고, 내용은 나와 운영자만 볼 수 있어요)</span></span></label>
+<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.6;color:#CFC8D2;cursor:pointer"><input type="checkbox" id="inqOk" style="width:auto;margin-top:4px" required><span>이름·연락처·이메일은 공개되지 않아요. 자동으로 정해진 닉네임과 문의 내용은 AI 제작툴 소개 페이지 목록에 공개돼요(비밀글은 내용 숨김). 모든 내용은 메일 전송 서비스(FormSubmit)를 거쳐 uxbiztech@gmail.com으로 전달돼요. 위 내용에 동의해요.</span></label>
 <button class="nt-btn" id="inqSend" type="submit" style="padding:13px 22px;font-size:16px">문의 보내기</button>
 <p id="inqStatus" class="nt-note" style="margin:0;text-align:center" role="status"></p>
 </form>
@@ -456,6 +457,16 @@ function send(d,done){
     return b.commit();
   }).then(function(){lastPost=Date.now();status("쪽지를 붙였어요!");done(true)}).catch(function(e){status(errMsg(e));done(false)});
 }
+function saveInq(txt,secret){return new Promise(function(res){var n=0;(function w(){
+  if(typeof M!=="undefined"&&M){
+    var u=user?Promise.resolve(user):M.signInAnonymously(M.auth).then(function(c){return c.user});
+    u.then(function(us){user=us;var b=M.writeBatch(M.db);
+      b.set(M.doc(M.db,"limits",us.uid),{last:M.serverTimestamp()});
+      var ref=M.doc(M.collection(M.db,"inquiries"));
+      b.set(ref,{nick:nick(),text:secret?"":txt,ts:M.serverTimestamp(),owner:us.uid,secret:secret});
+      if(secret)b.set(M.doc(M.db,"inquiry_secrets",ref.id),{text:txt,owner:us.uid,ts:M.serverTimestamp()});
+      return b.commit()}).then(function(){res(true)},function(){res(false)})
+  }else if(n++<40)setTimeout(w,250);else res(false)})()})}
 (function(){
 var f=document.getElementById("inqForm");if(!f)return;
 var st=document.getElementById("inqStatus"),btn=document.getElementById("inqSend"),last=0;
@@ -465,13 +476,13 @@ f.addEventListener("submit",function(e){
   var left=30-Math.floor((Date.now()-last)/1000);
   if(left>0){st.textContent="방금 보내셨어요. "+left+"초 뒤에 다시 보낼 수 있어요.";return}
   var d={name:document.getElementById("inqName").value.trim(),phone:document.getElementById("inqTel").value.trim(),email:document.getElementById("inqMail").value.trim(),message:document.getElementById("inqMsg").value.trim(),
-    _subject:"[AI 제작툴 문의] "+document.getElementById("inqName").value.trim(),_template:"table",_captcha:"false"};
+    secret:(document.getElementById("inqSecret").checked?"비밀글":"공개"),_subject:"[AI 제작툴 문의] "+document.getElementById("inqName").value.trim(),_template:"table",_captcha:"false"};
   if(!d.name||!d.phone||!d.email||!d.message){st.textContent="모든 칸을 입력해 주세요.";return}
   btn.disabled=true;st.textContent="보내는 중…";
   fetch("https://formsubmit.co/ajax/uxbiztech@gmail.com",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(d)})
     .then(function(r){return r.json()})
     .then(function(j){
-      if(j&&(j.success===true||j.success==="true")){last=Date.now();st.textContent="문의가 전달됐어요. 확인 후 연락드릴게요!";f.reset()}
+      if(j&&(j.success===true||j.success==="true")){last=Date.now();var sec=document.getElementById("inqSecret").checked,tx=d.message;st.textContent="문의가 전달됐어요. 확인 후 연락드릴게요!";f.reset();saveInq(tx,sec).then(function(ok){if(ok)st.textContent="문의가 전달됐어요. 확인 후 연락드릴게요! (소개 페이지 목록에도 올라가요)"})}
       else{st.textContent="보내지 못했어요. uxbiztech@gmail.com으로 직접 메일을 보내 주세요."}
     })
     .catch(function(){st.textContent="네트워크 문제로 보내지 못했어요. uxbiztech@gmail.com으로 직접 메일을 보내 주세요."})
