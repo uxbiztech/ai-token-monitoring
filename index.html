@@ -363,8 +363,12 @@ function isAdmin(){return !!(user&&user.email===ADMIN_EMAIL&&user.emailVerified)
 function mine(n){return !!(user&&n.owner===user.uid)}
 function ago(ts){var d=(Date.now()-ts)/1000;if(d<60)return"방금 전";if(d<3600)return Math.floor(d/60)+"분 전";if(d<86400)return Math.floor(d/3600)+"시간 전";if(d<86400*30)return Math.floor(d/86400)+"일 전";var x=new Date(ts);return x.getFullYear()+"."+(x.getMonth()+1)+"."+x.getDate()}
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
-var NICK_A=["느긋한","반짝이는","용감한","엉뚱한","차분한","씩씩한","졸린","수줍은","명랑한","든든한","포근한","재빠른"],NICK_B=["고래","여우","수달","펭귄","고양이","부엉이","다람쥐","판다","오리","토끼","곰","너구리"],nickMem="";
-function nick(){if(isAdmin())return"UBT";var k="ubtNick",v="";try{v=sessionStorage.getItem(k)||""}catch(e){}if(!v)v=nickMem;if(!v){v=NICK_A[Math.floor(Math.random()*NICK_A.length)]+" "+NICK_B[Math.floor(Math.random()*NICK_B.length)]+" "+(10+Math.floor(Math.random()*90));try{sessionStorage.setItem(k,v)}catch(e){}}nickMem=v;return v}
+var NICKS={ko:[["꿈꾸는","졸린","용감한","엉뚱한","차분한","씩씩한","수줍은","명랑한","든든한","재빠른","느긋한","반짝이는","호기심많은","야근하는","커피마시는","집중하는"],["해커","개발자","코더","로봇","디버거","서버","고래","여우","수달","펭귄","고양이","부엉이","판다","너구리","오리","다람쥐"],""],
+en:[["Dreaming","Sleepy","Brave","Quirky","Calm","Bold","Shy","Cheerful","Steady","Swift","Chill","Sparkly","Curious","Caffeinated","Focused","Witty"],["Hacker","Coder","Robot","Debugger","Server","Whale","Fox","Otter","Penguin","Cat","Owl","Panda","Raccoon","Duck","Squirrel","Dev"]," "],
+ja:[["夢見る","眠たい","勇敢な","おちゃめな","穏やかな","元気な","照れ屋の","陽気な","頼れる","素早い","のんびり","きらきら","好奇心の","徹夜の","集中する","コーヒー好きの"],["ハッカー","開発者","コーダー","ロボット","デバッガー","サーバー","クジラ","キツネ","カワウソ","ペンギン","ネコ","フクロウ","パンダ","アライグマ","アヒル","リス"],""],
+zh:[["做梦的","犯困的","勇敢的","古怪的","沉稳的","活泼的","害羞的","开朗的","可靠的","敏捷的","悠闲的","闪亮的","好奇的","熬夜的","专注的","爱喝咖啡的"],["黑客","开发者","程序员","机器人","调试员","服务器","鲸鱼","狐狸","水獭","企鹅","猫咪","猫头鹰","熊猫","浣熊","鸭子","松鼠"],""]},nickMem="";
+function nickLang(){var l="en";try{l=((navigator.languages&&navigator.languages[0])||navigator.language||"en").toLowerCase().slice(0,2)}catch(e){}return NICKS[l]?l:"en"}
+function nick(){if(isAdmin())return"UBT";var k="ubtNick",v="";try{v=sessionStorage.getItem(k)||""}catch(e){}if(!v)v=nickMem;if(!v){var N=NICKS[nickLang()],r=function(a){return a[Math.floor(Math.random()*a.length)]};v=r(N[0])+N[2]+r(N[1]);try{sessionStorage.setItem(k,v)}catch(e){}}nickMem=v;return v}
 function showNick(){var e=$("ntNick");if(e)e.textContent=isAdmin()?"UBT (운영자)":nick()}
 function head(n){var h=el("div","nm");h.appendChild(el("span","",n.name));if(n.admin)h.appendChild(el("span","badge","운영자"));h.appendChild(el("span","tm",ago(n.ts)+(n.edited?" · 수정됨":"")));return h}
 function status(t){$("ntStatus").textContent=t||""}
