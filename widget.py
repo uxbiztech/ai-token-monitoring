@@ -1017,6 +1017,12 @@ class ClaudeWidget(QWidget):
         if not self.settings.get("install_id"):               # 무작위 설치 번호 (통계를 켠 경우에만 전송됨)
             self.settings["install_id"] = uuid.uuid4().hex
             save_settings(self.settings)
+        prev_ver = self.settings.get("last_seen_version")       # 업데이트가 실제로 적용됐는지 바로 알려줌 (버전이 바뀐 채 처음 켜졌을 때 1회)
+        if prev_ver and prev_ver != APP_VERSION and not self.demo_mode:
+            QTimer.singleShot(1000, lambda: self._notify_updated(prev_ver))
+        if self.settings.get("last_seen_version") != APP_VERSION:
+            self.settings["last_seen_version"] = APP_VERSION
+            save_settings(self.settings)
         QTimer.singleShot(3000, self.ask_privacy_choices)
         QTimer.singleShot(5000, self.ask_direct_fallback)
 
@@ -1181,6 +1187,13 @@ class ClaudeWidget(QWidget):
                 pass
             first = False
             time.sleep(UPDATE_CHECK_SEC)
+
+    def _notify_updated(self, prev_ver: str):
+        """자동 업데이트 뒤 다시 켜졌을 때, 실제로 새 버전이 적용됐다는 걸 눈으로 바로 확인시켜 줌"""
+        box = QMessageBox(QMessageBox.Icon.Information, APP_TITLE,
+                           f"업데이트가 적용됐어요! (v{prev_ver} → v{APP_VERSION})",
+                           QMessageBox.StandardButton.Ok, self)
+        _front(box); box.exec()
 
     def check_update(self, manual: bool = True):
         def work():
