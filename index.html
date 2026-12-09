@@ -365,8 +365,15 @@ var PAL=["#FFE7A8","#FFD0C0","#CFF5E4","#DAD6FF","#FFD9EC","#D4EBFF"];
 var notes=[],shown=6,local=false;
 var TK={};try{TK=JSON.parse(localStorage.getItem("aitm_notes")||"{}")}catch(e){TK={}}
 function saveTK(){try{localStorage.setItem("aitm_notes",JSON.stringify(TK))}catch(e){}}
+var ADM="";try{ADM=localStorage.getItem("aitm_admin")||""}catch(e){}
+if(location.hash==="#admin"){
+  var k=prompt("운영자 키를 입력하세요. (취소하면 운영자 모드가 꺼져요)");
+  try{if(k){localStorage.setItem("aitm_admin",k);ADM=k}else{localStorage.removeItem("aitm_admin");ADM=""}}catch(e){}
+  history.replaceState(null,"",location.pathname+location.search);
+}
+function hdr(id){var h={"Content-Type":"application/json","X-Edit-Token":TK[id]||""};if(ADM)h["X-Admin-Key"]=ADM;return h}
 function mineActions(n,box,txEl){
-  if(!TK[n.id])return;
+  if(!TK[n.id]&&!ADM)return;
   var row=el("div","");row.style.cssText="display:flex;gap:12px";
   var eb=el("button","nt-link","수정");eb.type="button";var db=el("button","nt-link","삭제");db.type="button";
   eb.addEventListener("click",function(){
@@ -387,7 +394,7 @@ function mineActions(n,box,txEl){
 }
 function mutate(method,id,body,done){
   if(local){status("미리보기 모드: 저장되지 않는 화면이에요.");done(true);return}
-  fetch(NOTES_API+"/api/notes/"+id,{method:method,headers:{"Content-Type":"application/json","X-Edit-Token":TK[id]||""},body:body?JSON.stringify(body):undefined})
+  fetch(NOTES_API+"/api/notes/"+id,{method:method,headers:hdr(id),body:body?JSON.stringify(body):undefined})
     .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})
     .then(function(x){if(!x.ok){status(x.j&&x.j.error||"처리하지 못했어요.");done(false);return}status(method==="PUT"?"수정했어요.":"삭제했어요.");done(true)})
     .catch(function(){status("처리하지 못했어요. 잠시 뒤에 다시 시도해 주세요.");done(false)});
@@ -406,7 +413,7 @@ function render(){
       var rr=el("div","nt-rep");rr.appendChild(head(r));var rt=el("p","tx",r.text);rr.appendChild(rt);mineActions(r,rr,rt);c.appendChild(rr)});
     var b=el("button","nt-link","↳ 답글 달기");b.type="button";
     var f=el("form","nt-rform");
-    var ni=el("input");ni.maxLength=20;ni.placeholder="닉네임";ni.required=true;
+    var ni=el("input");ni.maxLength=20;ni.placeholder="닉네임";ni.required=true;if(ADM)ni.value="UBT";
     var ti=el("textarea");ti.maxLength=300;ti.placeholder="답글 (최대 300자)";ti.required=true;
     var hp=el("input","hp");hp.tabIndex=-1;
     var sb=el("button","nt-btn","답글 붙이기");sb.type="submit";sb.style.fontSize="14px";sb.style.padding="8px 16px";
@@ -433,12 +440,13 @@ function send(d,done){
   d.name=(d.name||"").trim();d.text=(d.text||"").trim();
   if(!d.name||!d.text){status("닉네임과 내용을 입력해 주세요.");done(false);return}
   if(d.hp){done(false);return}
-  if(local){var lid=Date.now()%1e9;TK[lid]="local";notes.push({id:lid,parent:d.parent||0,name:d.name,text:d.text,ts:Date.now()});status("미리보기 모드: 저장되지 않았어요.");render();done(true);return}
-  fetch(NOTES_API+"/api/notes",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:d.name,text:d.text,parent:d.parent||0,hp:d.hp||""})})
+  if(local){var lid=Date.now()%1e9;TK[lid]="local";notes.push({id:lid,parent:d.parent||0,name:d.name,text:d.text,ts:Date.now(),admin:ADM?1:0});status("미리보기 모드: 저장되지 않았어요.");render();done(true);return}
+  fetch(NOTES_API+"/api/notes",{method:"POST",headers:hdr(0),body:JSON.stringify({name:d.name,text:d.text,parent:d.parent||0,hp:d.hp||""})})
     .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})
     .then(function(x){if(!x.ok){status(x.j&&x.j.error||"등록하지 못했어요.");done(false);return}status("쪽지를 붙였어요!");if(x.j.token&&x.j.note.id){TK[x.j.note.id]=x.j.token;saveTK()}notes.push(x.j.note);render();done(true)})
     .catch(function(){status("등록하지 못했어요. 잠시 뒤에 다시 시도해 주세요.");done(false)});
 }
+if(ADM){$("ntName").value="UBT";status("운영자 모드: 모든 쪽지를 수정·삭제할 수 있고, 쓰는 글에는 \"운영자\" 표시가 붙어요. 주소 뒤에 #admin을 다시 열고 취소하면 꺼져요.")}
 $("ntText").addEventListener("input",function(){$("ntCount").textContent=this.value.length+" / 300"});
 $("ntForm").addEventListener("submit",function(e){e.preventDefault();var b=$("ntSend");b.disabled=true;
   send({name:$("ntName").value,text:$("ntText").value,parent:0,hp:$("ntHp").value},function(ok){b.disabled=false;if(ok){$("ntText").value="";$("ntCount").textContent="0 / 300"}})});
