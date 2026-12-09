@@ -193,7 +193,7 @@ h1,h2,h3{margin:0}
 <form id="inqForm" class="nt-form" autocomplete="off" style="flex:1 1 360px;max-width:460px;gap:12px">
 <h3 style="font-size:20px;font-weight:800;margin-bottom:2px">AI 제작툴 문의</h3>
 <input id="inqName" maxlength="40" placeholder="이름" aria-label="이름" required>
-<input id="inqTel" maxlength="30" placeholder="연락처 (예: 010-1234-5678)" aria-label="연락처" inputmode="tel" required>
+<input id="inqTel" maxlength="13" placeholder="연락처 (예: 010-1234-5678)" aria-label="연락처" inputmode="tel" required>
 <input id="inqMail" type="email" maxlength="80" placeholder="이메일" aria-label="이메일" required>
 <textarea id="inqMsg" maxlength="1000" placeholder="만들고 싶은 SW나 궁금한 점을 적어 주세요" aria-label="문의 내용" required></textarea>
 <input class="hp" id="inqHp" tabindex="-1" aria-hidden="true" autocomplete="off" placeholder="비워 두세요">
@@ -476,6 +476,14 @@ function saveInq(txt,secret){return new Promise(function(res){var n=0;(function 
   }else if(n++<40)setTimeout(w,250);else res(false)})()})}
 (function(){
 var f=document.getElementById("inqForm");if(!f)return;
+(function(){var tel=document.getElementById("inqTel");if(!tel)return;
+  function fmt(v){v=v.replace(/[^0-9]/g,"").slice(0,11);
+    if(v.length<4)return v;
+    if(v.length<8)return v.slice(0,3)+"-"+v.slice(3);
+    return v.slice(0,3)+"-"+v.slice(3,7)+"-"+v.slice(7);}
+  tel.addEventListener("input",function(){var p=tel.selectionStart,before=tel.value;tel.value=fmt(tel.value);
+    var d=tel.value.length-before.length;p=Math.max(0,p+d);tel.setSelectionRange(p,p);});
+})();
 var st=document.getElementById("inqStatus"),btn=document.getElementById("inqSend"),last=0;
 f.addEventListener("submit",function(e){
   e.preventDefault();
@@ -485,6 +493,7 @@ f.addEventListener("submit",function(e){
   var d={name:document.getElementById("inqName").value.trim(),phone:document.getElementById("inqTel").value.trim(),email:document.getElementById("inqMail").value.trim(),message:document.getElementById("inqMsg").value.trim(),
     secret:(document.getElementById("inqSecret").checked?"비밀글":"공개"),_subject:"[AI 제작툴 문의] "+document.getElementById("inqName").value.trim(),_template:"table",_captcha:"false"};
   if(!d.name||!d.phone||!d.email||!d.message){st.textContent="모든 칸을 입력해 주세요.";return}
+  if(!/^010-\d{3,4}-\d{4}$/.test(d.phone)){st.textContent="연락처를 010-1234-5678 형식으로 입력해 주세요.";return}
   btn.disabled=true;st.textContent="보내는 중… 메일 전송에 최대 1분쯤 걸릴 수 있어요. 창을 닫지 말고 기다려 주세요.";var ac=new AbortController();setTimeout(function(){ac.abort()},90000);
   fetch("https://formsubmit.co/ajax/uxbiztech@gmail.com",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(d),signal:ac.signal})
     .then(function(r){return r.json()})
