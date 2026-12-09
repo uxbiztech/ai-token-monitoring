@@ -4,6 +4,10 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      version:
+        description: "배포할 버전 (예: 1.0.2)"
+        required: true
 
 permissions:
   contents: write
@@ -21,10 +25,17 @@ jobs:
       - name: Install packages
         run: python -m pip install -r requirements.txt pyinstaller
 
-      - name: Set version from tag
+      - name: Resolve version
         shell: pwsh
         run: |
-          $ver = "${{ github.ref_name }}".TrimStart("v")
+          $v = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}" } else { "${{ inputs.version }}" }
+          $v = $v.TrimStart("v")
+          "VERSION=$v" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+      - name: Set version
+        shell: pwsh
+        run: |
+          $ver = $env:VERSION
           if ($ver -match '^\d') {
             (Get-Content widget.py -Raw -Encoding utf8) -replace 'APP_VERSION = "[^"]*"', "APP_VERSION = `"$ver`"" | Set-Content widget.py -Encoding utf8 -NoNewline
             Select-String -Path widget.py -Pattern '^APP_VERSION'
@@ -49,7 +60,7 @@ jobs:
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
-          $ver = "${{ github.ref_name }}".TrimStart("v")
+          $ver = $env:VERSION
           if (-not $ver -or $ver -notmatch '^\d') { $ver = "0.0.0" }
           & $iscc "/DAppVersion=$ver" installer.iss
           if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -67,10 +78,14 @@ jobs:
           name: AI-Token-Monitoring-Setup
           path: installer_out/*
 
-      - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish release (public releases repo)
         uses: softprops/action-gh-release@v2
         with:
+          repository: uxbiztech/ai-token-monitoring-releases
+          token: ${{ secrets.RELEASES_TOKEN }}
+          tag_name: v${{ env.VERSION }}
+          name: v${{ env.VERSION }}
+          make_latest: true
           files: |
             installer_out/AI-Token-Monitoring-Setup.exe
             installer_out/SHA256SUMS.txt
