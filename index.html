@@ -218,7 +218,7 @@ h1,h2,h3{margin:0}
 <h2 style="font-size:38px;line-height:1.3;font-weight:800">쪽지로 남겨 주세요</h2>
 <p class="muted" style="margin:0;font-size:17px;line-height:1.7;max-width:560px">써 보신 느낌, 불편한 점, 있었으면 하는 기능을 가볍게 적어 주세요. 쪽지마다 답글도 달 수 있어요.</p></div>
 <form id="ntForm" class="nt-form" autocomplete="off">
-<div class="nt-row" style="justify-content:flex-start"><span class="nt-note">닉네임 <b id="ntNick" style="color:#FFB594"></b> · 자동으로 정해지고, 이 탭을 닫으면 바뀌어요</span><input type="hidden" id="ntName"></div>
+<div class="nt-row" style="justify-content:flex-start"><span class="nt-note">닉네임 <b id="ntNick" style="color:#FFB594"></b> <button type="button" id="ntRoll" class="nt-link" title="다른 닉네임으로">🎲 다른 닉네임</button> · 자동으로 정해지고, 이 탭을 닫으면 바뀌어요</span><input type="hidden" id="ntName"></div>
 <textarea id="ntText" maxlength="300" placeholder="쪽지 내용 (최대 300자)" aria-label="쪽지 내용" required></textarea>
 <input class="hp" id="ntHp" tabindex="-1" aria-hidden="true" autocomplete="off" placeholder="비워 두세요">
 <div class="nt-row"><span class="nt-note" id="ntCount">0 / 300</span><button class="nt-btn" id="ntSend" type="submit">쪽지 붙이기</button></div>
@@ -368,7 +368,8 @@ en:[["Dreaming","Sleepy","Brave","Quirky","Calm","Bold","Shy","Cheerful","Steady
 ja:[["夢見る","眠たい","勇敢な","おちゃめな","穏やかな","元気な","照れ屋の","陽気な","頼れる","素早い","のんびり","きらきら","好奇心の","徹夜の","集中する","コーヒー好きの"],["ハッカー","開発者","コーダー","ロボット","デバッガー","サーバー","クジラ","キツネ","カワウソ","ペンギン","ネコ","フクロウ","パンダ","アライグマ","アヒル","リス"],""],
 zh:[["做梦的","犯困的","勇敢的","古怪的","沉稳的","活泼的","害羞的","开朗的","可靠的","敏捷的","悠闲的","闪亮的","好奇的","熬夜的","专注的","爱喝咖啡的"],["黑客","开发者","程序员","机器人","调试员","服务器","鲸鱼","狐狸","水獭","企鹅","猫咪","猫头鹰","熊猫","浣熊","鸭子","松鼠"],""]},nickMem="";
 function nickLang(){var l="en";try{l=((navigator.languages&&navigator.languages[0])||navigator.language||"en").toLowerCase().slice(0,2)}catch(e){}return NICKS[l]?l:"en"}
-function nick(){if(isAdmin())return"UBT";var k="ubtNick",v="";try{v=sessionStorage.getItem(k)||""}catch(e){}if(!v)v=nickMem;if(!v){var N=NICKS[nickLang()],r=function(a){return a[Math.floor(Math.random()*a.length)]};v=r(N[0])+N[2]+r(N[1]);try{sessionStorage.setItem(k,v)}catch(e){}}nickMem=v;return v}
+function nick(re){if(isAdmin())return"UBT";var k="ubtNick",v="";if(!re){try{v=sessionStorage.getItem(k)||""}catch(e){}if(!v)v=nickMem}if(!v){var N=NICKS[nickLang()],r=function(a){return a[Math.floor(Math.random()*a.length)]};v=r(N[0])+N[2]+r(N[1]);try{sessionStorage.setItem(k,v)}catch(e){}}nickMem=v;return v}
+function rollNick(){var o=nickMem,n=o,i=0;while(n===o&&i++<8){nickMem="";n=nick(true)}showNick()}
 function showNick(){var e=$("ntNick");if(e)e.textContent=isAdmin()?"UBT (운영자)":nick()}
 function head(n){var h=el("div","nm");h.appendChild(el("span","",n.name));if(n.admin)h.appendChild(el("span","badge","운영자"));h.appendChild(el("span","tm",ago(n.ts)+(n.edited?" · 수정됨":"")));return h}
 function status(t){$("ntStatus").textContent=t||""}
@@ -428,6 +429,7 @@ function send(d,done){
     return b.commit();
   }).then(function(){status("쪽지를 붙였어요!");done(true)}).catch(function(e){status(errMsg(e));done(false)});
 }
+document.addEventListener("click",function(e){if(e.target&&e.target.id==="ntRoll")rollNick()});
 function startNotes(){
   var B="https://www.gstatic.com/firebasejs/10.14.1/";
   Promise.all([import(B+"firebase-app.js"),import(B+"firebase-auth.js"),import(B+"firebase-firestore.js")]).then(function(m){
