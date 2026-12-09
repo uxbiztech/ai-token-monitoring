@@ -412,8 +412,10 @@ function actions(n,box,txEl){
       var t=ta.value.trim();if(!t)return;sv.disabled=true;
       M.updateDoc(M.doc(M.db,"notes",n.id),{text:t,edited:true}).then(function(){status("수정했어요.")}).catch(function(e){status(errMsg(e));sv.disabled=false})});
   });
+  var armed=0,armT=0;
   db.addEventListener("click",function(){
-    if(!confirm("이 쪽지를 삭제할까요? 되돌릴 수 없어요."))return;
+    if(!armed){armed=1;db.textContent="정말 삭제 (되돌릴 수 없어요)";db.style.color="#FF6B6B";clearTimeout(armT);armT=setTimeout(function(){armed=0;db.textContent="삭제";db.style.color=""},4000);return}
+    clearTimeout(armT);armed=0;db.textContent="삭제";db.style.color="";
     M.deleteDoc(M.doc(M.db,"notes",n.id)).then(function(){status("삭제했어요.")}).catch(function(e){status(errMsg(e))})});
   row.appendChild(eb);row.appendChild(db);box.appendChild(row);
 }
