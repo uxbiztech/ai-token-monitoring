@@ -94,7 +94,7 @@ h1,h2,h3{margin:0}
 <header class="wrap" style="padding-top:24px;padding-bottom:24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px">
 <div style="display:flex;align-items:center;gap:10px"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="4" width="24" height="19" rx="6" fill="#FF9E7A"/><rect x="6" y="7" width="18" height="13" rx="4" fill="#2A2430"/><circle cx="12" cy="13" r="1.8" fill="#7CF2C4"/><circle cx="18" cy="13" r="1.8" fill="#7CF2C4"/><rect x="11" y="25" width="8" height="2.5" rx="1.2" fill="#FF9E7A"/></svg>
 <span style="font-family:'Space Grotesk','Noto Sans KR',sans-serif;font-weight:700;font-size:18px">AI Token Monitoring</span></div>
-<nav class="nav" style="display:flex;flex-wrap:wrap;align-items:center;gap:26px;font-size:15px"><a class="l" href="#features">기능</a><a class="l" href="#privacy">개인정보</a><a class="l" href="#start">시작하기</a><a class="l" href="#talk">소통</a>
+<nav class="nav" style="display:flex;flex-wrap:wrap;align-items:center;gap:26px;font-size:15px"><a class="l" href="#features">기능</a><a class="l" href="#privacy">개인정보</a><a class="l" href="#start">시작하기</a><a class="l" href="#inquiry">제작 문의</a><a class="l" href="#talk">소통</a>
 <a href="#download" style="background:#FF9D78;color:#1A1210;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px">다운로드</a></nav>
 </header>
 
@@ -172,6 +172,29 @@ h1,h2,h3{margin:0}
 </div>
 </div>
 <span style="font-size:12px;color:#A9A1AD">움직이는 데모 (예시 수치)</span></div>
+</section>
+
+<section id="inquiry" class="wrap" style="padding-top:8px;padding-bottom:96px">
+<div style="background:linear-gradient(135deg,#2B2025 0%,#1E1B26 60%);border:1px solid rgba(255,157,120,.28);border-radius:28px;padding:56px 44px;display:flex;flex-wrap:wrap;gap:48px;align-items:center;justify-content:center">
+<div style="flex:1 1 380px;display:flex;flex-direction:column;gap:20px;min-width:260px">
+<span class="eyebrow">CUSTOM SW</span>
+<h2 style="font-size:clamp(30px,4.4vw,46px);line-height:1.25;font-weight:800;letter-spacing:-.02em">SW를 아직도<br><span style="color:#FF9D78">돈 주고 구매하시나요?</span></h2>
+<p style="margin:0;font-size:19px;line-height:1.7;color:#E6DEE0">개인 맞춤형으로 필요한 SW를 제작해 드립니다.</p>
+<p style="margin:0;font-size:19px;line-height:1.7;font-weight:700">나만의 SW, AI로 간단히 제작해보세요.</p>
+<div><a class="btn-ghost" href="ai-tools.html" style="display:inline-block">AI 제작툴 소개 보기 →</a></div>
+</div>
+<form id="inqForm" class="nt-form" autocomplete="off" style="flex:1 1 360px;max-width:460px;gap:12px">
+<h3 style="font-size:20px;font-weight:800;margin-bottom:2px">AI 제작툴 문의</h3>
+<input id="inqName" maxlength="40" placeholder="이름" aria-label="이름" required>
+<input id="inqTel" maxlength="30" placeholder="연락처 (예: 010-1234-5678)" aria-label="연락처" inputmode="tel" required>
+<input id="inqMail" type="email" maxlength="80" placeholder="이메일" aria-label="이메일" required>
+<textarea id="inqMsg" maxlength="1000" placeholder="만들고 싶은 SW나 궁금한 점을 적어 주세요" aria-label="문의 내용" required></textarea>
+<input class="hp" id="inqHp" tabindex="-1" aria-hidden="true" autocomplete="off" placeholder="비워 두세요">
+<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.6;color:#CFC8D2;cursor:pointer"><input type="checkbox" id="inqOk" style="width:auto;margin-top:4px" required><span>이름·연락처·이메일·문의 내용을 답변 목적으로 보내는 데 동의해요. 내용은 메일 전송 서비스(FormSubmit)를 거쳐 uxbiztech@gmail.com으로 전달돼요.</span></label>
+<button class="nt-btn" id="inqSend" type="submit" style="padding:13px 22px;font-size:16px">문의 보내기</button>
+<p id="inqStatus" class="nt-note" style="margin:0;text-align:center" role="status"></p>
+</form>
+</div>
 </section>
 
 <section id="features" class="wrap" style="padding-top:40px;padding-bottom:96px;display:flex;flex-direction:column;gap:48px">
@@ -431,6 +454,29 @@ function send(d,done){
     return b.commit();
   }).then(function(){lastPost=Date.now();status("쪽지를 붙였어요!");done(true)}).catch(function(e){status(errMsg(e));done(false)});
 }
+(function(){
+var f=document.getElementById("inqForm");if(!f)return;
+var st=document.getElementById("inqStatus"),btn=document.getElementById("inqSend"),last=0;
+f.addEventListener("submit",function(e){
+  e.preventDefault();
+  if(document.getElementById("inqHp").value){return}
+  var left=30-Math.floor((Date.now()-last)/1000);
+  if(left>0){st.textContent="방금 보내셨어요. "+left+"초 뒤에 다시 보낼 수 있어요.";return}
+  var d={name:document.getElementById("inqName").value.trim(),phone:document.getElementById("inqTel").value.trim(),email:document.getElementById("inqMail").value.trim(),message:document.getElementById("inqMsg").value.trim(),
+    _subject:"[AI 제작툴 문의] "+document.getElementById("inqName").value.trim(),_template:"table",_captcha:"false"};
+  if(!d.name||!d.phone||!d.email||!d.message){st.textContent="모든 칸을 입력해 주세요.";return}
+  btn.disabled=true;st.textContent="보내는 중…";
+  fetch("https://formsubmit.co/ajax/uxbiztech@gmail.com",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(d)})
+    .then(function(r){return r.json()})
+    .then(function(j){
+      if(j&&(j.success===true||j.success==="true")){last=Date.now();st.textContent="문의가 전달됐어요. 확인 후 연락드릴게요!";f.reset()}
+      else{st.textContent="보내지 못했어요. uxbiztech@gmail.com으로 직접 메일을 보내 주세요."}
+    })
+    .catch(function(){st.textContent="네트워크 문제로 보내지 못했어요. uxbiztech@gmail.com으로 직접 메일을 보내 주세요."})
+    .then(function(){btn.disabled=false});
+});
+})();
+
 document.addEventListener("click",function(e){if(e.target&&e.target.id==="ntRoll")rollNick()});
 function startNotes(){
   var B="https://www.gstatic.com/firebasejs/10.14.1/";
