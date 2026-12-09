@@ -1187,7 +1187,7 @@ class ClaudeWidget(QWidget):
             box.exec()
             c = box.clickedButton()
             if c is b_up:
-                QDesktopServices.openUrl(QUrl(url))
+                self.start_self_update(url)
             elif c is b_skip:
                 self.settings["update_skip"] = tag; save_settings(self.settings)
             else:
@@ -1197,6 +1197,52 @@ class ClaudeWidget(QWidget):
                 QMessageBox.information(self, APP_TITLE, f"최신 버전이에요 (v{APP_VERSION})")
             else:
                 QMessageBox.warning(self, APP_TITLE, E("E108"))
+
+    def start_self_update(self, fallback_url: str):
+        """앱 안에서 설치 파일을 받아(해시 확인) 조용히 설치 후 다시 실행. 안 되면 릴리스 페이지를 엽니다."""
+        if not (sys.platform == "win32" and getattr(sys, "frozen", False) and GITHUB_REPO):
+            QDesktopServices.openUrl(QUrl(fallback_url)); return
+        box = QMessageBox(self); box.setWindowTitle(APP_TITLE); box.setText("새 버전을 내려받는 중이에요…\n잠시만 기다려 주세요.")
+        box.setStandardButtons(QMessageBox.StandardButton.NoButton); box.show()
+        st = {"done": False, "path": None, "err": ""}
+
+        def work():
+            import hashlib, tempfile
+            base = f"https://github.com/{GITHUB_REPO}/releases/latest/download/"
+            name = "AI-Token-Monitoring-Setup.exe"
+            try:
+                def get(u):
+                    rq = urllib.request.Request(u, headers={"User-Agent": "ai-token-monitoring-updater"})
+                    with urllib.request.urlopen(rq, timeout=60) as r:
+                        return r.read()
+                sums = get(base + "SHA256SUMS.txt").decode("utf-8", "ignore")
+                want = next((ln.split()[0].lower() for ln in sums.splitlines() if name in ln), "")
+                data = get(base + name)
+                if not want or hashlib.sha256(data).hexdigest() != want:
+                    raise ValueError("해시 불일치")
+                d = Path(tempfile.mkdtemp(prefix="aitm-update-"))
+                p = d / name
+                p.write_bytes(data)
+                st["path"] = p
+            except Exception as ex:
+                st["err"] = str(ex)
+            st["done"] = True
+        threading.Thread(target=work, daemon=True).start()
+
+        def poll():
+            if not st["done"]:
+                return
+            tm.stop(); box.close()
+            if st["path"]:
+                try:
+                    subprocess.Popen([str(st["path"]), "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS"],
+                                     creationflags=0x00000008 | 0x00000200, close_fds=True)   # DETACHED | NEW_GROUP
+                    QApplication.quit(); return
+                except Exception as ex:
+                    st["err"] = str(ex)
+            QMessageBox.warning(self, APP_TITLE, "자동 업데이트에 실패했어요. 다운로드 페이지를 열게요.\n(" + st["err"] + ")")
+            QDesktopServices.openUrl(QUrl(fallback_url))
+        tm = QTimer(self); tm.timeout.connect(poll); tm.start(300)
 
     # ── 워커 ──
     def _token_loop(self):

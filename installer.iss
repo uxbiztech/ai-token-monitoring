@@ -40,6 +40,8 @@ Name: "{userstartup}\AI Token Monitoring"; Filename: "{app}\UBTTokenWidget.exe";
 
 [Run]
 Filename: "{app}\UBTTokenWidget.exe"; Description: "Run AI Token Monitoring now"; Flags: nowait postinstall skipifsilent
+; Auto-update (silent install): start the app again after updating
+Filename: "{app}\UBTTokenWidget.exe"; Flags: nowait; Check: WizardSilent
 
 [UninstallRun]
 ; Remove the entries this tool added to Claude Code settings (the original settings are restored)
