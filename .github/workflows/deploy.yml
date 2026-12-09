@@ -1,0 +1,20 @@
+name: Deploy to ai-token-monitoring
+on:
+  push:
+    branches: [ main ]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: 43.200.145.58
+          username: deploy
+          key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          port: 22
+          script: |
+            cd /var/www/projects/ai-token-monitoring || exit 1
+            git fetch origin || exit 1
+            git reset --hard origin/main || exit 1
+            echo "Deployed: $(git log --oneline -1)"
