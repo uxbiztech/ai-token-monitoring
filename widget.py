@@ -1002,6 +1002,7 @@ class ClaudeWidget(QWidget):
             self.settings["install_id"] = uuid.uuid4().hex
             save_settings(self.settings)
         QTimer.singleShot(3000, self.ask_privacy_choices)
+        QTimer.singleShot(5000, self.ask_direct_fallback)
 
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.tick)
@@ -1029,6 +1030,7 @@ class ClaudeWidget(QWidget):
             QMessageBox.warning(self, APP_TITLE, E("E401", msg) + "\n\n토큰 수는 표시되지만 한도(%)는 나오지 않을 수 있어요.")
         self.refresh_evt.set()
         QTimer.singleShot(600, self.ask_privacy_choices)
+        QTimer.singleShot(2500, self.ask_direct_fallback)
 
     def revoke_consent(self):
         aihook.remove()                                          # Claude Code 설정을 원래대로 되돌림
@@ -1071,6 +1073,22 @@ class ClaudeWidget(QWidget):
     def toggle_setting(self, key: str, default=False):
         self.settings[key] = not bool(self.settings.get(key, default))
         save_settings(self.settings)
+
+    def ask_direct_fallback(self):
+        """이미 켜져 있는 Claude Code 는 새 연동을 읽지 않으므로, 한도 값이 없으면 직접 조회를 한 번 제안"""
+        if (self.demo_mode or not self.consented or self.settings.get("direct_query", False)
+                or self.settings.get("asked_direct") or read_hook_usage() or not check_logged_in()):
+            return
+        self.settings["asked_direct"] = True
+        save_settings(self.settings)
+        r = QMessageBox.question(self, "한도 바로 가져오기",
+                                 "실행 중인 Claude Code는 새 연동을 다시 읽지 않아서, 재시작하기 전까지 한도(%)를 받을 수 없어요.\n\n"
+                                 "지금 바로 보려면 이 PC의 Claude 로그인 정보로 Anthropic 서버(api.anthropic.com)에서 한도를 직접 조회할 수 있어요.\n"
+                                 "(비공식 방식이라 막히거나 바뀔 수 있어요. 나중에 우클릭 메뉴에서 끌 수 있어요.)\n\n켤까요?")
+        if r == QMessageBox.StandardButton.Yes:
+            self.settings["direct_query"] = True
+            save_settings(self.settings)
+            self.refresh_evt.set()
 
     def toggle_direct_query(self):
         if not self.settings.get("direct_query", False):
