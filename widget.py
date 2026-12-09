@@ -730,6 +730,12 @@ DIALOG_QSS = ("QMessageBox,QDialog{background:#1c1b21}QLabel{color:#eee;font-siz
               "QTextEdit{background:#141318;color:#cfcfd6;border:1px solid #333}")
 
 
+def _front(w) -> None:
+    """메인 창이 '항상 위'(Qt.Tool+StaysOnTop)라서 생기는 문제: 팝업/대화상자가 메인 창 뒤로 숨는 걸 막기 위해
+    팝업도 똑같이 맨 위로 올려줍니다. 호출 쪽에서 dlg/box 를 만든 직후, .exec()/.show() 전에 호출하세요."""
+    w.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
+
+
 
 # ──────────────────────────────────────────────────────────────
 #  마스코트 (로봇): 토큰 없음=쿨쿨 / 조금=어슬렁 / 많이=코딩
@@ -1038,7 +1044,10 @@ class ClaudeWidget(QWidget):
         save_settings(self.settings)
         ok, msg = aihook.install()                               # 상태줄 + 응답 시작/끝 훅 연동 (원래 설정은 백업)
         if not ok:
-            QMessageBox.warning(self, APP_TITLE, E("E401", msg) + "\n\n토큰 수는 표시되지만 한도(%)는 나오지 않을 수 있어요.")
+            box = QMessageBox(QMessageBox.Icon.Warning, APP_TITLE,
+                               E("E401", msg) + "\n\n토큰 수는 표시되지만 한도(%)는 나오지 않을 수 있어요.",
+                               QMessageBox.StandardButton.Ok, self)
+            _front(box); box.exec()
         self.refresh_evt.set()
         QTimer.singleShot(600, self.ask_privacy_choices)
 
@@ -1055,13 +1064,17 @@ class ClaudeWidget(QWidget):
     def show_payload(self):
         ex = json.dumps([stats_payload(self.settings, "hb"),
                          stats_payload(self.settings, "err", code="E104", msg="응답 형식이 달라졌어요")], ensure_ascii=False, indent=2)
-        QMessageBox.information(self, "보내는 내용", "켜기를 선택한 경우에만, 아래와 같은 내용만 보냅니다.\n"
-                                "로그인 정보, 사용량, 프로젝트 이름, 폴더 경로는 보내지 않아요.\n\n" + ex)
+        box = QMessageBox(QMessageBox.Icon.Information, "보내는 내용",
+                           "켜기를 선택한 경우에만, 아래와 같은 내용만 보냅니다.\n"
+                           "로그인 정보, 사용량, 프로젝트 이름, 폴더 경로는 보내지 않아요.\n\n" + ex,
+                           QMessageBox.StandardButton.Ok, self)
+        _front(box); box.exec()
 
     def ask_privacy_choices(self):
         if not STATS_URL or not self.consented or self.demo_mode or self.settings.get("asked_privacy"):
             return
         dlg = QDialog(self)
+        _front(dlg)
         dlg.setWindowTitle("익명 통계 (선택)")
         lay = QVBoxLayout(dlg)
         lay.addWidget(QLabel("서비스 개선을 위해 아래 항목을 선택할 수 있어요.\n선택하지 않아도 위젯 기능은 똑같이 동작해요."))
@@ -1091,10 +1104,12 @@ class ClaudeWidget(QWidget):
             return
         self.settings["asked_direct"] = True
         save_settings(self.settings)
-        r = QMessageBox.question(self, "한도 바로 가져오기",
-                                 "실행 중인 Claude Code는 새 연동을 다시 읽지 않아서, 재시작하기 전까지 한도(%)를 받을 수 없어요.\n\n"
-                                 "지금 바로 보려면 이 PC의 Claude 로그인 정보로 Anthropic 서버(api.anthropic.com)에서 한도를 직접 조회할 수 있어요.\n"
-                                 "(비공식 방식이라 막히거나 바뀔 수 있어요. 나중에 우클릭 메뉴에서 끌 수 있어요.)\n\n켤까요?")
+        box = QMessageBox(QMessageBox.Icon.Question, "한도 바로 가져오기",
+                           "실행 중인 Claude Code는 새 연동을 다시 읽지 않아서, 재시작하기 전까지 한도(%)를 받을 수 없어요.\n\n"
+                           "지금 바로 보려면 이 PC의 Claude 로그인 정보로 Anthropic 서버(api.anthropic.com)에서 한도를 직접 조회할 수 있어요.\n"
+                           "(비공식 방식이라 막히거나 바뀔 수 있어요. 나중에 우클릭 메뉴에서 끌 수 있어요.)\n\n켤까요?",
+                           QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, self)
+        _front(box); r = box.exec()
         if r == QMessageBox.StandardButton.Yes:
             self.settings["direct_query"] = True
             save_settings(self.settings)
@@ -1102,10 +1117,12 @@ class ClaudeWidget(QWidget):
 
     def toggle_direct_query(self):
         if not self.settings.get("direct_query", False):
-            r = QMessageBox.question(self, "로그인 정보로 직접 조회",
-                                     "이 PC의 Claude 로그인 정보를 읽어 Anthropic 서버(api.anthropic.com)로 한도를 직접 조회합니다.\n"
-                                     "비공식 방식이라 막히거나 바뀔 수 있어요.\n"
-                                     "데스크톱 앱·웹 대화의 한도 변화도 바로 반영되는 장점이 있어요.\n\n켤까요?")
+            box = QMessageBox(QMessageBox.Icon.Question, "로그인 정보로 직접 조회",
+                               "이 PC의 Claude 로그인 정보를 읽어 Anthropic 서버(api.anthropic.com)로 한도를 직접 조회합니다.\n"
+                               "비공식 방식이라 막히거나 바뀔 수 있어요.\n"
+                               "데스크톱 앱·웹 대화의 한도 변화도 바로 반영되는 장점이 있어요.\n\n켤까요?",
+                               QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, self)
+            _front(box); r = box.exec()
             if r != QMessageBox.StandardButton.Yes:
                 return
             self.settings["direct_query"] = True
@@ -1130,6 +1147,7 @@ class ClaudeWidget(QWidget):
         self._err_shown.add(code)
         self.report_error(code, detail)
         box = QMessageBox(self)
+        _front(box)
         box.setWindowTitle(APP_TITLE)
         box.setText(f"예기치 않은 오류가 발생했어요 ({code})\n앱은 계속 사용할 수 있어요. 반복되면 문의해 주세요.")
         b_mail = box.addButton("문의하기", QMessageBox.ButtonRole.AcceptRole)
@@ -1174,6 +1192,7 @@ class ClaudeWidget(QWidget):
         url = info.get("url") or f"https://github.com/{GITHUB_REPO}/releases/latest"
         if mn and cur and cur < mn:                                      # 긴급 차단: 최소 버전 파일이 있을 때만
             box = QMessageBox(self)
+            _front(box)
             box.setWindowTitle(APP_TITLE)
             box.setText(f"필수 업데이트가 있어요\n이 버전(v{APP_VERSION})은 더 이상 사용할 수 없어요. 새 버전(v{info.get('latest') or info.get('min')})으로 업데이트해 주세요.")
             b = box.addButton("업데이트", QMessageBox.ButtonRole.AcceptRole)
@@ -1188,6 +1207,7 @@ class ClaudeWidget(QWidget):
             if not manual and (self.settings.get("update_skip") == tag or time.time() < self.settings.get("update_snooze", 0)):
                 return
             box = QMessageBox(self)
+            _front(box)
             box.setWindowTitle(APP_TITLE)
             notes = (info.get("notes") or "").strip().splitlines()
             box.setText(f"새 버전 v{tag}이 나왔어요 (현재 v{APP_VERSION})" + (("\n\n" + "\n".join(notes[:4])) if notes else ""))
@@ -1204,16 +1224,18 @@ class ClaudeWidget(QWidget):
                 self.settings["update_snooze"] = time.time() + 20 * 3600; save_settings(self.settings)
         elif manual:
             if info.get("ok"):
-                QMessageBox.information(self, APP_TITLE, f"최신 버전이에요 (v{APP_VERSION})")
+                box = QMessageBox(QMessageBox.Icon.Information, APP_TITLE, f"최신 버전이에요 (v{APP_VERSION})",
+                                   QMessageBox.StandardButton.Ok, self)
             else:
-                QMessageBox.warning(self, APP_TITLE, E("E108"))
+                box = QMessageBox(QMessageBox.Icon.Warning, APP_TITLE, E("E108"), QMessageBox.StandardButton.Ok, self)
+            _front(box); box.exec()
 
     def start_self_update(self, fallback_url: str):
         """앱 안에서 설치 파일을 받아(해시 확인) 조용히 설치 후 다시 실행. 안 되면 릴리스 페이지를 엽니다."""
         if not (sys.platform == "win32" and getattr(sys, "frozen", False) and GITHUB_REPO):
             QDesktopServices.openUrl(QUrl(fallback_url)); return
         box = QMessageBox(self); box.setWindowTitle(APP_TITLE); box.setText("새 버전을 내려받는 중이에요…\n잠시만 기다려 주세요.")
-        box.setStandardButtons(QMessageBox.StandardButton.NoButton); box.show()
+        box.setStandardButtons(QMessageBox.StandardButton.NoButton); _front(box); box.show()
         st = {"done": False, "path": None, "err": ""}
 
         def work():
@@ -1250,7 +1272,10 @@ class ClaudeWidget(QWidget):
                     QApplication.quit(); return
                 except Exception as ex:
                     st["err"] = str(ex)
-            QMessageBox.warning(self, APP_TITLE, "자동 업데이트에 실패했어요. 다운로드 페이지를 열게요.\n(" + st["err"] + ")")
+            box = QMessageBox(QMessageBox.Icon.Warning, APP_TITLE,
+                               "자동 업데이트에 실패했어요. 다운로드 페이지를 열게요.\n(" + st["err"] + ")",
+                               QMessageBox.StandardButton.Ok, self)
+            _front(box); box.exec()
             QDesktopServices.openUrl(QUrl(fallback_url))
         tm = QTimer(self); tm.timeout.connect(poll); tm.start(300)
 
