@@ -1170,7 +1170,7 @@ class ClaudeWidget(QWidget):
             time.sleep(300)
 
     def _update_loop(self):
-        time.sleep(20)
+        time.sleep(3)                                     # 창이 뜨고 잠깐 뒤 바로 확인 (예전엔 20초 대기)
         while True:
             try:
                 if GITHUB_REPO and not self.demo_mode and self.settings.get("auto_update_check", True):
