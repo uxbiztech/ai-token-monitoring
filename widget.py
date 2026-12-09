@@ -611,6 +611,16 @@ def fmt_reset(epoch: float | None) -> str:
     return f"{m}분 후 초기화"
 
 
+def fmt_reset_abs(epoch: float | None) -> str:
+    """'12월16일 16:00' 처럼 절대 날짜·시각으로 표시 (주간 한도처럼 기간이 긴 경우용)."""
+    if not epoch:
+        return "초기화 시각 알 수 없음"
+    if epoch - time.time() <= 60:
+        return "곧 초기화"
+    lt = datetime.fromtimestamp(epoch)
+    return f"{lt.month}월{lt.day}일 {lt.hour:02d}:{lt.minute:02d}"
+
+
 HOME_URL = "https://uxbiztech.com"
 GITHUB_REPO = "uxbiztech/ai-token-monitoring-releases"      # 배포 저장소 — 배너 다운로드 수와 새 버전 확인에 사용
 DL_REFRESH_SEC = 6 * 3600
@@ -2307,7 +2317,7 @@ class ClaudeWidget(QWidget):
             cxr = x0 + W * (0.25 if idx == 0 else 0.75)
             self.ring(p, cxr, rc_y, 50, val, has)
             self.txt(p, cxr - 80, rc_y + 66, 160, 22, name, 13.5, QFont.Weight.DemiBold, C("#ffffff", 225), Qt.AlignmentFlag.AlignHCenter)
-            rs = fmt_reset(u[key][1]) if has else "—"
+            rs = (fmt_reset_abs(u[key][1]) if key == "week" else fmt_reset(u[key][1])) if has else "—"
             self.txt(p, cxr - 80, rc_y + 87, 160, 18, rs, 11, QFont.Weight.Normal, C("#ffffff", 120), Qt.AlignmentFlag.AlignHCenter)
 
         # 토큰 카드: 겹쳐 쌓인 카드 (맨 앞 카드가 넘어가면 뒤 카드가 나타남)
