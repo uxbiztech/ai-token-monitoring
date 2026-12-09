@@ -373,7 +373,7 @@ function rollNick(){var o=nickMem,n=o,i=0;while(n===o&&i++<8){nickMem="";n=nick(
 function showNick(){var e=$("ntNick");if(e)e.textContent=isAdmin()?"UBT (운영자)":nick()}
 function head(n){var h=el("div","nm");h.appendChild(el("span","",n.name));if(n.admin)h.appendChild(el("span","badge","운영자"));h.appendChild(el("span","tm",ago(n.ts)+(n.edited?" · 수정됨":"")));return h}
 function status(t){$("ntStatus").textContent=t||""}
-function errMsg(e){var c=e&&e.code||"";if(c.indexOf("permission-denied")>=0)return"등록하지 못했어요. 15초 간격으로만 쓸 수 있고, 링크는 한 개까지만 넣을 수 있어요.";if(c.indexOf("unavailable")>=0||c.indexOf("network")>=0)return"네트워크 문제로 처리하지 못했어요. 잠시 뒤에 다시 시도해 주세요.";return"처리하지 못했어요. 잠시 뒤에 다시 시도해 주세요."}
+function errMsg(e){var c=e&&e.code||"";if(c.indexOf("permission-denied")>=0)return"잠시 뒤에 다시 시도해 주세요.";if(c.indexOf("unavailable")>=0||c.indexOf("network")>=0)return"네트워크 문제로 처리하지 못했어요. 잠시 뒤에 다시 시도해 주세요.";return"처리하지 못했어요. 잠시 뒤에 다시 시도해 주세요."}
 function actions(n,box,txEl){
   if(!mine(n)&&!isAdmin())return;
   var row=el("div","");row.style.cssText="display:flex;gap:12px";
